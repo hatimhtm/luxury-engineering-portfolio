@@ -30,12 +30,16 @@ export function plain(cv: HTMLCanvasElement, g: WebGL2RenderingContext | null) {
     return { v, c, gl, /** the canvas in the size of the window */ size(w: number, h: number, most: number) { const dpr = pace(w, most), X = Math.round(w * dpr), Y = Math.round(h * dpr); if (v.width !== X || v.height !== Y) { v.width = X; v.height = Y; } c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; }, off() { v.remove(); } };
 }
 
+type Aim = { dist: number; ox: number; oy: number };
+/** where the filmed window lies in this one: both cameras look at the same point, so its place and its distance say it */
+export const lies = (w: number, h: number, s: Aim, W: number, H: number, o: Aim): [number, number, number, number] => { const k = h / s.dist / (H / o.dist); return [(w / 2) * (1 + s.ox) - (W / 2) * (1 + o.ox) * k, (h / 2) * (1 - s.oy) - (H / 2) * (1 - o.oy) * k, k, k]; };
+
 export class Film {
     /** how long a chosen picture takes to come in, in seconds */ fade = 0.26; lost = false;
     roll: Roll | null = null; private raw = new Map<number, Blob | null>(); private kept = new Map<number, ImageBitmap | null>(); private c: CanvasRenderingContext2D; v: HTMLCanvasElement; private dead = false; private was = ""; private at = 0; private set = ""; private t0 = 0; private old: HTMLCanvasElement | null = null; private since = 0; private shown = -1;
-    constructor(v: HTMLCanvasElement, name: string, private wake: () => void) {
+    constructor(v: HTMLCanvasElement, name: string, private wake: () => void, /** false: only what is asked for is fetched, for a page that shows two or three places */ all = true) {
         let c = v.getContext("2d"); if (!c) { const n = v.cloneNode() as HTMLCanvasElement; if (v.parentNode) { v.after(n); v.style.display = "none"; n.dataset.film = "1"; } c = n.getContext("2d"); v = n; } this.v = v; this.c = c!;
-        this.dir = `/reel/case/${name}-${innerWidth < 960 ? "ph" : "pc"}`; fetch(`${this.dir}/reel.json`).then((r) => r.json()).then((r: Roll) => { if (this.dead) return; this.roll = r; this.way(); wake(); }).catch(() => { this.lost = true; wake(); });
+        this.dir = `/reel/case/${name}-${innerWidth < 960 ? "ph" : "pc"}`; fetch(`${this.dir}/reel.json`).then((r) => r.json()).then((r: Roll) => { if (this.dead) return; this.roll = r; if (all) this.way(); wake(); }).catch(() => { this.lost = true; wake(); });
     }
     private dir: string;
     /** first a few pictures along the whole way, then the ones between them, always the nearest to the visitor first. The named ones wait until they are asked for */
@@ -50,18 +54,20 @@ export class Film {
     private near(z: number) { const at = this.roll!.at; let i = 0; while (i < at.length - 1 && Math.abs(at[i + 1] - z) <= Math.abs(at[i] - z)) i++; return i; }
     /** the picture of this place, or the closest one that has come */
     private pick(i: number) { const n = this.roll!.at.length; for (const d of [0, 1, -1, 2, -2]) if (i + d >= 0 && i + d < n) this.want(i + d); for (let d = 0; d < n; d++) for (const q of [i - d, i + d]) if (this.kept.get(q)) return q; for (let d = 1; d < n; d++) { const q = this.raw.get(i - d) ? i - d : this.raw.get(i + d) ? i + d : -1; if (q >= 0) { this.want(q); break; } } return -1; }
+    /** the picture of a set that is there and stands closest to this one */
+    private close(a: number, n: number, i: number) { for (let d = 1; d < n; d++) for (const q of [i - d, i + d]) if (q >= a && q < a + n && this.kept.get(q)) return q; return this.shown >= 0 && this.kept.get(this.shown) ? this.shown : this.pick(this.near(this.at)); }
     /** z: the place. gone: how far the opening has already gone up with the page, in pixels: what was there at the end of it, or what was chosen, goes up with it, over the pictures of the story. set: the name of what was chosen. Says whether there is more to show without anything being touched */
-    show(w: number, h: number, z: number, gone: number, now: number, fit: Fit, set = "", calm = false): boolean {
-        const r = this.roll, c = this.c; if (!r) return false; const s = r.sets[set] && z > 0.6 ? set : "", N = r.at.length, up = gone > 0 && gone < h * 1.05, top = up || gone <= 0; let i = -1, busy = false;
+    show(w: number, h: number, z: number, gone: number, now: number, fit: Fit, set = "", calm = false, /** which picture of the set, when the page itself knows it */ frame = -1): boolean {
+        const r = this.roll, c = this.c; if (!r) return false; const s = r.sets[set] && (z > 0.6 || frame >= 0) ? set : "", N = r.at.length, up = gone > 0 && gone < h * 1.05, top = up || gone <= 0; let i = -1, busy = false;
         if (s !== this.set) { this.set = s; this.t0 = now; }
         if (top) {
-            if (s) { const [a, n, fps] = r.sets[s], k = calm ? n - 1 : Math.min(n - 1, Math.max(0, Math.floor((now - this.t0) * fps))); i = a + k; for (let q = k; q < Math.min(n, k + 6); q++) this.want(a + q); if (k < n - 1) { busy = true; if (k === 0 && !this.kept.get(i)) this.t0 = now; } if (!this.kept.get(i)) i = this.shown >= 0 && this.kept.get(this.shown) ? this.shown : this.pick(this.near(Math.min(z, 1))); }
+            if (s) { const [a, n, fps] = r.sets[s], k = frame >= 0 ? Math.min(n - 1, frame) : calm ? n - 1 : Math.min(n - 1, Math.max(0, Math.floor((now - this.t0) * fps))); i = a + k; for (let q = frame < 0 ? k : Math.max(0, k - 5); q < Math.min(n, k + 6); q++) this.want(a + q); if (k < n - 1 && frame < 0) { busy = true; if (k === 0 && !this.kept.get(i)) this.t0 = now; } if (!this.kept.get(i)) i = frame >= 0 ? this.close(a, n, i) : this.shown >= 0 && this.kept.get(this.shown) ? this.shown : this.pick(this.near(Math.min(z, 1))); }
             else { this.at = this.near(Math.min(z, 1)); i = this.pick(this.at); }
         }
         const under = gone > 0 ? ((this.at = fit.below ? Math.max(0, r.at.findIndex((v) => v >= Math.min(z, r.at[N - 1]))) : this.near(z)), this.pick(this.at)) : -1; if (i < 0 && under < 0) return busy;
         const group = (q: number) => (q < N ? "" : Object.keys(r.sets).find((k) => q >= r.sets[k][0] && q < r.sets[k][0] + r.sets[k][1])!), X = Math.round(w * this.dpr), Y = Math.round(h * this.dpr);
         // something else was chosen: what stood here gives way slowly
-        if (i >= 0 && this.shown >= 0 && i !== this.shown && gone <= 0 && group(i) !== group(this.shown) && !calm && this.v.width === X && this.v.height === Y) { const o = (this.old ??= document.createElement("canvas")); o.width = X; o.height = Y; o.getContext("2d")!.drawImage(this.v, 0, 0); this.since = now; }
+        if (i >= 0 && this.shown >= 0 && i !== this.shown && gone <= 0 && group(i) !== group(this.shown) && !calm && this.fade > 0 && this.v.width === X && this.v.height === Y) { const o = (this.old ??= document.createElement("canvas")); o.width = X; o.height = Y; o.getContext("2d")!.drawImage(this.v, 0, 0); this.since = now; }
         if (i >= 0) this.shown = i; if (gone > 0) this.old = null; const e = this.old ? Math.min(1, (now - this.since) / this.fade) : 1; if (e >= 1) this.old = null; else busy = true;
         for (const q of Array.from(this.kept.keys())) if (this.kept.size > 20 && q !== i && q !== under && Math.abs(q - this.at) > 4 && Math.abs(q - i) > 6) { this.kept.get(q)?.close(); this.kept.delete(q); }
         const k = fit.how === "cover" ? Math.max(w / r.w, h / r.h) : Math.min(w / r.w, h / r.h), ox = (w - r.w * k) / 2 + (fit.x ?? 0), over = h - r.h * k, oy = (fit.how === "cover" ? over * (fit.top ?? 0.5) : fit.how === "low" ? over : fit.how === "high" ? 0 : over / 2) + (fit.y ?? 0), key = [i, under, up ? gone.toFixed(1) : 0, X, Y, ox.toFixed(1), oy.toFixed(1), e.toFixed(3), fit.zoom?.toFixed(3), fit.box?.map((v) => v.toFixed(3)), fit.read?.much.toFixed(3)].join(); if (key === this.was) return busy; this.was = key;

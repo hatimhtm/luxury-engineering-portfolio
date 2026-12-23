@@ -27,7 +27,7 @@ export default function Case<S>({ text, next, life }: { text: Text; next: Text; 
     const a = APPS.find((x) => x.id === text.app)!, n = APPS.find((x) => x.id === next.app)!, g = text.ground ?? a.ground, ng = next.ground ?? n.ground;
     const nn = nameOf(next.title ?? n.name), near = nearOf(n.id);
     const ink = text.ink ?? a.ink, nink = next.ink ?? n.ink, bar = (i: string) => (i === "light" ? "dark" as const : "light" as const);
-    useEffect(() => { calm.current = matchMedia("(prefers-reduced-motion: reduce)").matches; return () => over("case", ""); }, []);
+    useEffect(() => { calm.current = matchMedia("(prefers-reduced-motion: reduce)").matches; return () => { last.current = ""; over("case", ""); }; }, []);
     useEffect(() => knobs(root.current!), []);
     useEffect(() => {
         const el = root.current!, tray = el.querySelector<HTMLElement>(".case-try"), find = () => { fitted(tray, window.innerWidth < 960); const y = window.scrollY; floor.current = parseFloat(getComputedStyle(el).getPropertyValue("--floor")) || 1; box.current = { H: el.offsetHeight, st: stage.current!.offsetHeight, top: el.offsetTop, sheet: sheet.current!.offsetHeight }; measured(el, box.current.H - box.current.st); marks.current = Array.from(el.querySelectorAll<HTMLElement>("[data-k]")).map((m) => { const r = m.getBoundingClientRect(); return { el: m, top: r.top + y, tall: r.height, was: "" }; }); };
@@ -45,7 +45,7 @@ export default function Case<S>({ text, next, life }: { text: Text; next: Text; 
         st.addEventListener("click", press, true); return () => { cancelAnimationFrame(raf); st.removeEventListener("click", press, true); };
     }, []);
     useScrub(root, 1, (e, f) => {
-        const { h } = f, y = Math.max(0, (e - 1) * h), { H, st } = box.current, at = calm.current ? (y > h * 0.4 ? 1 : 0) : clamp(y / (h * 0.85)), p = clamp(y / Math.max(1, H - h)), q = clamp((y - st + h) / Math.max(1, H - st)), key = `${at.toFixed(4)}${p.toFixed(4)}`;
+        const { h } = f, y = Math.max(0, (e - 1) * h), { H, st } = box.current, at = calm.current ? (y > h * 0.4 ? 1 : 0) : clamp(y / (h * 0.85)), p = clamp(y / Math.max(1, H - h)), q = clamp((y - st + h) / Math.max(1, H - st)), key = `${at.toFixed(4)}${p.toFixed(4)}|${f.w}x${h}`;
         here.current = at; if (key !== last.current) { last.current = key;
             // only the parts that follow the scroll are told, each only what it uses: a value set on the whole page makes the browser restyle all of it, every frame
             const A = at.toFixed(4), Q = q.toFixed(4), z = stage.current!.style; z.setProperty("--a", A); z.setProperty("--q", Math.min(q, 0.3).toFixed(4)); for (const o of [world.current, front.current]) if (o) { o.style.setProperty("--a", A); o.style.setProperty("--p", p.toFixed(4)); o.style.setProperty("--q", Q); }

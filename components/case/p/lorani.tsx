@@ -76,7 +76,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             const wide = w / h; if (Math.abs(wide - asp) > 0.004) { asp = wide; cloth = old = null; roadH = 0; }
             // another cloth is chosen: this one lets go of the rail, and the next one is already on its way down behind it
             if (now.current.i !== on) { if (cloth && !calm) { cloth.loose = true; cloth.drop(); hand.down = false; old = cloth; was0 = on; drop = 0; } on = now.current.i; cloth = null; }
-            const F = CLOTHS[on], want = step(0.04, 0.8, a); if (kk < 0 || calm) kk = want; const k = kk;
+            const F = CLOTHS[on], want = step(0.04, 0.8, a); if (calm && cloth && !cloth.isHeld && Math.abs(want - kk) > 0.2) cloth = null; /* with less motion it hangs where it is needed, without the way there */ if (kk < 0 || calm) kk = want; const k = kk;
             if (!cloth) { cloth = new Cloth(NX, NY, size(), long, F.f); come = calm ? 1 : old ? -0.22 : 0; cloth.hang(rail(k, come)); if (calm) for (let i = 0; i < 90; i++) cloth.step(1 / 60, rail(k, 1), hand, 8); }
             const G2 = LOOK[on].g; const e = calm ? 1 : 1 - Math.exp(-3.2 * dt); wall = wall.map((v, i) => v + (G2[i < 3 ? 0 : 1][i % 3] - v) * e);
             const rate = up > 1.25 ? 0 : 1;

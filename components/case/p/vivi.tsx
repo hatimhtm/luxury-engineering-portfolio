@@ -7,6 +7,7 @@ import { after, axle, clamp, eyeFor, mix, reach, soft, WIDE } from "@/components
 import type { Frame } from "@/components/world/useScrub";
 import type { Life, Set, Tick } from "../kit";
 import { sized } from "../kit";
+import { blind, Film } from "../film";
 import "@/components/world/bike/ride.css";
 
 type S = { two: boolean; charge: number };
@@ -34,7 +35,7 @@ function Front({ s, tick }: { s: S; tick: Tick }) {
     useEffect(() => { wake.current(); }, [s]);
     useEffect(() => {
         const el = box.current!, calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData, lean = window.matchMedia("(pointer: coarse)").matches, page = el.closest(".case")!, line = page.querySelector<HTMLElement>(".vi-line")!, ground = page.querySelector<HTMLElement>(".vi-road")!, pic = el.querySelector<HTMLElement>(".vi-still")!;
-        let bike: Bike | null = null, dead = false, raf = 0, last = 0, size = "", cut = 1, slow = 0, came = 0; const F = { p: 0, a: 0, q: 0, w: 0, h: 0, tall: false }, M = { sink: 0, sv: 0, nod: 0, nv: 0, v: 0, d: NaN };
+        let bike: Bike | null = null, film: Film | null = null, dead = false, raf = 0, last = 0, size = "", cut = 1, slow = 0, came = 0; const F = { p: 0, a: 0, q: 0, w: innerWidth, h: innerHeight, tall: innerWidth < innerHeight * 0.8 }, M = { sink: 0, sv: 0, nod: 0, nv: 0, v: 0, d: NaN };
         const frame = (t: number) => {
             raf = 0; if (dead || !F.w) return; const dt = last ? clamp((t - last) / 1000, 0.001, 0.05) : 1 / 60; last = t; const { a, q, w, h, tall } = F, u = Math.min(w, h * 1.6), d = gone(el, F.p, { w, h, tall, t: 0, calm });
             // where it stands: in front of its name, then beside the question, then small, riding under the words
@@ -49,19 +50,22 @@ function Front({ s, tick }: { s: S; tick: Tick }) {
                 const dpr = Math.min(window.devicePixelRatio || 1, lean ? 2.5 : 2, Math.sqrt((lean ? 2.4e6 : 7.4e6) / (w * h))) * cut, z = `${w}x${h}x${dpr.toFixed(3)}`; if (z !== size) { size = z; bike.resize(w, h, dpr); }
                 slow = dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.3); if (slow > 9 && cut > 0.6) { cut *= 0.8; slow = 0; }
                 bike.draw({ ...at, heading, lean: 0, steer: 14 * R * (1 - Math.max(e2, off)) * c, pitch: M.nod, sink: M.sink, roll, stand: 0, lamp: mix(0.35, 1, soft(q, 0, 0.12)), shade: 1 }, eyeFor(WIDE, X - slip, Y, ppm, w, h));
-            } else { const W = ppm * 1.86; pic.style.width = `${W.toFixed(1)}px`; pic.style.transform = `translate3d(${(X - W / 2).toFixed(1)}px,${(Y - W * 1.03).toFixed(1)}px,0)`; }
+            } else if (film && !film.lost) { /* without 3D: its pictures, each cut out and measured from the place where the wheels stand */ const turn = roll / (Math.PI * 2), riding = small, leaving = !small && off > 0; film.show(w, h, a, 0, t / 1000, { how: "low", box: [X - slip, Y, ppm, ppm] }, riding ? "ride" : leaving ? "off" : "", false, riding ? Math.floor((turn - Math.floor(turn)) * 12) : leaving ? Math.round(off * 11) : -1); }
+            else { if (film) el.classList.add("is-still"); const W = ppm * 1.86; pic.style.width = `${W.toFixed(1)}px`; pic.style.transform = `translate3d(${(X - W / 2).toFixed(1)}px,${(Y - W * 1.03).toFixed(1)}px,0)`; }
+            if (process.env.NODE_ENV !== "production") Object.assign(window, { __bike: { X: X - slip, Y, ppm, roll, off, small } });
             ground.style.transform = `translate3d(0,${(-lift(a, q, tall) * h).toFixed(1)}px,0)`; line.style.transform = `translate3d(${(-(d % 160)).toFixed(1)}px,0,0)`;
             const all = reach(START, false), km = all * soft(q, 0.02, 1) * 0.5 + all * q * 0.5, left = after(START, km, false), P = said.current!; P.style.transform = `translate3d(${clamp(X, 92, w - 92).toFixed(1)}px,${(Y - ppm * 1.34 - 14).toFixed(1)}px,0) translate(-50%,-100%)`; P.style.opacity = (soft(q, 0.12, 0.16) * (1 - soft(q, tall ? 0.86 : 0.985, tall ? 0.9 : 1))).toFixed(3); const txt = `${km.toFixed(1)} km, ${Math.round(left)}%`; if (P.textContent !== txt) P.textContent = txt;
             const live = came < 1 || Math.abs(M.sv) > 0.002 || Math.abs(M.nv) > 0.002 || Math.abs(M.v) > 0.05; if (live && !calm) raf = requestAnimationFrame(frame); else last = 0;
         };
         const go = () => { if (!raf && !dead) raf = requestAnimationFrame(frame); }; wake.current = go;
         const was = tick.current; tick.current = (p, a, q, f) => { was?.(p, a, q, f); Object.assign(F, { p, a, q, w: f.w, h: f.h, tall: f.tall }); go(); };
-        if (!calm && !saver && "DecompressionStream" in window) void (async () => {
-            const c = document.createElement("canvas"); bed.current!.appendChild(c); const lost = () => { c.remove(); if (dead) return; bike = null; el.classList.add("is-still"); go(); }; c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost(); });
+        const still = () => { if (dead || film) return; const v = document.createElement("canvas"); bed.current!.appendChild(v); let first = !calm; film = new Film(v, "vivi", () => { if (first && film?.roll) { first = false; came = 0; last = 0; } go(); }, !calm); film.fade = 0; go(); }, probe = document.createElement("canvas").getContext("webgl2"), none = blind(probe); probe?.getExtension("WEBGL_lose_context")?.loseContext();
+        if (!calm && !saver && !none && "DecompressionStream" in window) void (async () => {
+            const c = document.createElement("canvas"); bed.current!.appendChild(c); const lost = () => { c.remove(); if (dead) return; bike = null; still(); }; c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost(); });
             const b = await import("@/components/world/bike/engine").then((m) => m.createBike(c, { mesh: lean || window.innerWidth < 768 ? FILES.small : FILES.big, ground: FILES.ground })).catch(() => null);
             if (dead) { b?.destroy(); c.remove(); return; } if (!b) { lost(); return; } bike = b; came = 0; last = 0; go();
-        })(); else el.classList.add("is-still");
-        return () => { dead = true; cancelAnimationFrame(raf); tick.current = was; wake.current = () => {}; bike?.destroy(); el.querySelector("canvas")?.remove(); };
+        })(); else still();
+        return () => { dead = true; cancelAnimationFrame(raf); tick.current = was; wake.current = () => {}; bike?.destroy(); film?.free(); el.querySelectorAll("canvas").forEach((x) => x.remove()); };
     }, [tick]);
     return <div ref={box} className="vi-front"><div ref={bed} className="vi-bed"><img className="vi-still" src="/world/ride/scooter-cut.webp" alt="" /></div><p ref={said} className="vi-said" /></div>;
 }
