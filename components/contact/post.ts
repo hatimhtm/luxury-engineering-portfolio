@@ -31,7 +31,7 @@ export function draw(s: Solids, dpr: number, p: Post, look: { ground: [number, n
     // the arm and the flag are thin along x, so they are turned a quarter first
     for (const i of [8, 9]) { const m = list[i].m, q = pose(0, 0, 0, 0, Math.PI / 2, 0), o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = m[r] * q[c * 4] + m[4 + r] * q[c * 4 + 1] + m[8 + r] * q[c * 4 + 2] + m[12 + r] * q[c * 4 + 3]; list[i].m = o; }
     if (p.letter) list.push({ g: "letter", m: p.letter.m, c: PAPER, tex: 2, glow: p.letter.glow, gloss: 0.1 });
-    s.draw(dpr, list, { light: [0.34, 1.05, 0.72], mid: [-0.3, 1.35, -0.4], span: 2.6, ground: look.ground, dark: look.dark, shade: [0.04, 0.09, 0.3] });
+    /* the filmed post box: below nothing the flag goes up, above nothing the door opens */ s.place(p.flag > 0.02 ? -p.flag : p.door).draw(dpr, list, { light: [0.34, 1.05, 0.72], mid: [-0.3, 1.35, -0.4], span: 2.6, ground: look.ground, dark: look.dark, shade: [0.04, 0.09, 0.3] });
 }
 /** the name plate on the side of the box */
 export function plate() { const c = document.createElement("canvas"); c.width = 960; c.height = 260; const x = c.getContext("2d")!; x.fillStyle = "#1d2b8f"; x.textAlign = "center"; x.textBaseline = "middle"; const f = getComputedStyle(document.querySelector(".display") ?? document.body).fontFamily; x.font = `700 118px ${f}`; x.fillText("Hatim El Hassak", 480, 136, 880); return c; }

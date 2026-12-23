@@ -25,8 +25,8 @@ export default function Letter() {
     const typed = (k: keyof Form, v: string) => { put({ ...form, [k]: v }); world.current.nod = Math.min(1.4, world.current.nod + 0.35); world.current.go(); if (state === "error") set("write"); };
 
     useEffect(() => {
-        const c = cv.current!, el = root.current!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, w = world.current, s = new Solids(c, 2048, 1.15); if (!s.ok) { el.dataset.flat = "1"; return; }
-        setUp(s); s.tex(3, plate()); document.fonts?.ready.then(() => { s.tex(3, plate()); w.go(); }); w.s = s; let raf = 0, last = 0, seen = true, dead = false; const css = getComputedStyle(el);
+        const c = cv.current!, el = root.current!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, w = world.current, s = new Solids(c, 2048, 1.15, "contact", () => w.go()); s.idle = false; if (!s.ok && !s.reel) return; if (process.env.NODE_ENV === "development") (window as unknown as { __post: unknown }).__post = w;
+        if (s.ok) setUp(s); s.tex(3, plate()); document.fonts?.ready.then(() => { s.tex(3, plate()); w.go(); }); w.s = s; let raf = 0, last = 0, seen = true, dead = false; const css = getComputedStyle(el);
         const frame = (now: number) => {
             raf = 0; if (dead) return; const dt = last ? Math.min(0.04, (now - last) / 1000) : 1 / 60; last = now; const W = c.clientWidth, H = c.clientHeight, phone = W < 960, y = scrollY - (el.offsetTop || 0); let move = false;
             const k = 1 - Math.exp(-7 * dt); w.door += (w.doorTo - w.door) * k; if (Math.abs(w.doorTo - w.door) > 0.002) move = true; w.flagV += ((w.flagTo - w.flag) * 190 - w.flagV * 15) * dt; w.flag += w.flagV * dt; if (Math.abs(w.flagTo - w.flag) + Math.abs(w.flagV) > 0.004) move = true; w.joltV += (-w.jolt * 420 - w.joltV * 13) * dt; w.jolt += w.joltV * dt; if (Math.abs(w.jolt) + Math.abs(w.joltV) > 0.004) move = true; w.nod *= Math.exp(-6 * dt); if (w.nod > 0.01) move = true; w.px += (w.tx - w.px) * k; w.py += (w.ty - w.py) * k; if (Math.abs(w.tx - w.px) + Math.abs(w.ty - w.py) > 0.002) move = true;
@@ -41,6 +41,7 @@ export default function Letter() {
             await run(900, (t) => { const e = io(t), p = [0, 1, 2].map((i) => a0[i] + (pre[i] - a0[i]) * e); p[1] += Math.sin(Math.PI * t) * 0.42; const L = u0 + (len - u0) * e; w.letter = { m: placed(slerp(f0, LYING, io(clamp(t * 1.15 - 0.1))), p, L, (L * r.height) / r.width), len, wide, glow: 1 - e }; });
             await run(330, (t) => { const e = t * t * (1.7 - 0.7 * t); w.letter = { m: placed(LYING, pre.map((v, i) => v + (end[i] - v) * e), len, wide), len, wide, glow: 0 }; }); w.joltV = 9; await sleep(110); w.doorTo = 0; await sleep(230); w.letter = null; w.joltV += 3; w.flagTo = 1; w.go(); await sleep(620); w.locked = false;
         };
+        if (!s.ok) w.fly = null;
         const D2 = 0.81, mouse = (e: PointerEvent) => { if (e.pointerType !== "mouse" || calm) return; w.tx = (e.clientX / innerWidth) * 2 - 1; w.ty = (e.clientY / innerHeight) * 2 - 1; w.go(); }, ob = new IntersectionObserver(([e]) => { seen = e.isIntersecting; w.go(); }), on = () => w.go(), tone = new MutationObserver(on);
         ob.observe(c); tone.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on); addEventListener("pointermove", mouse, { passive: true }); w.go();
         return () => { dead = true; cancelAnimationFrame(raf); ob.disconnect(); tone.disconnect(); removeEventListener("scroll", on); removeEventListener("resize", on); removeEventListener("pointermove", mouse); s.free(); w.s = null; w.fly = null; w.go = () => {}; };

@@ -5,6 +5,9 @@ import { clamp } from "./story";
 
 export type Frame = { w: number; h: number; tall: boolean; t: number; /** the visitor asked for less motion: nothing travels, a change is simply there */ calm: boolean };
 
+/** Less motion: of all the places a scene passes, only those where it rests. `stops` are windows of scrolling; between two of them the nearest one is shown. */
+export const rest = (y: number, stops: number[]) => stops.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+
 /**
  * Drives a scene by the scroll. The number it gives is how many windows of scrolling have passed since the scene's top edge came in at the
  * bottom of the window: 0 there, 1 when that edge reaches the top. It follows the page closely, as the first scene does. With less motion the
