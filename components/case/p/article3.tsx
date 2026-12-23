@@ -1,5 +1,6 @@
 "use client";
 
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef } from "react";
 import { clamp } from "@/components/world/story";
 import type { Life, Set, Tick } from "../kit";
@@ -49,7 +50,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
         const lamp = { x: -1, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, held: false }, hand = { id: -1, x: 0, y: 0, x0: 0, y0: 0, t0: 0, leaf: null as Leaf | null, back: false, vx: 0 };
         const turnTo = (to: number) => { if (to === on) return; const d = to > on ? 1 : -1, n = Math.min(tall ? 3 : 4, Math.abs(to - on)), seq: number[] = []; for (let j = 0; j < n; j++) seq.push(Math.round(on + d * (j * Math.abs(to - on)) / n)); if (d > 0) seq.forEach((i, j) => leaves.push({ i, t: 0, v: 0, to: 1, wait: j * 0.11, hand: false })); else { seq.slice(1).concat(to).forEach((i, j) => leaves.push({ i, t: 1, v: 0, to: 0, wait: j * 0.11, hand: false })); } if (d > 0) under = to; on = to; };
         const use = (P: Prog) => gl.useProgram(P.p), u = Bk.u;
-        const draw = (n: number) => {
+        const pace = pacer(); const draw = (n: number) => {
             raf = 0; const dt = last ? Math.min(0.045, (n - last) / 1000) : 1 / 60; last = n; const { a, q, w, h } = Fr; if (!h || !ready) return; lay(); if (!calm) t += dt; const gone = q * travel(page), show = gone < h * 1.1;
             if (calm) { come = 1; kk = a > 0.5 ? 1 : 0; } else { come = Math.min(1, come + dt / 1.5); const want = step(0.02, 0.92, a); kk = kk < 0 ? want : kk + (want - kk) * (1 - Math.exp(-9 * dt)); } const k = kk;
             if (now.current.plain !== way) { way = now.current.plain; } if (now.current.i !== on) turnTo(now.current.i);
@@ -60,7 +61,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             const foot = step(h * 0.12, h * 0.95, gone), rest = { x: mix(w * (0.5 + 0.34 * Math.sin(t * 0.55 + 2.4)), /* in the margin of the page, never on its words */ tall ? w - 40 : R.x + R.w - 44, step(0.3, 0.8, k)), y: mix(h * (tall ? 0.43 : 0.36) + h * 0.05 * Math.sin(t * 0.83), tall ? R.y + 40 : R.y + 214, step(0.3, 0.8, k)) }; if (calm && k < 0.5) { rest.x = w * 0.42; rest.y = h * 0.42; }
             const gx = lamp.held ? lamp.tx : rest.x, gy = lamp.held ? lamp.ty : rest.y, fx = w * 0.5, burn = mix(tall ? h * 0.12 : h * 0.19, tall ? 44 : 70, clamp(q * 1.04)), fy = h - burn; /* down the margin first, then along the table */ const X = mix(gx, fx, step(0.62, 1, foot)), Y = mix(gy, fy, step(0, 0.8, foot)); if (lamp.x < 0 || calm) { lamp.x = X; lamp.y = Y; } const sp = foot > 0.02 ? 170 : lamp.held ? 210 : 26, dm = foot > 0.02 ? 24 : lamp.held ? 26 : 9; lamp.vx += ((X - lamp.x) * sp - lamp.vx * dm) * dt; lamp.vy += ((Y - lamp.y) * sp - lamp.vy * dm) * dt; if (!calm) { lamp.x += lamp.vx * dt; lamp.y += lamp.vy * dt; }
             const flick = calm ? 1 : 1 + 0.05 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.05 * Math.sin(t * 2.9 + Math.sin(t * 5.3)), I = flick * step(0, 0.8, come), lean = clamp(-lamp.vx * 0.0011, -0.7, 0.7);
-            const dpr = Math.min(devicePixelRatio || 1, tall ? 2 : 1.75), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; }
+            const dpr = pace(w, Math.min(devicePixelRatio || 1, tall ? 2 : 1.75)), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; }
             gl.viewport(0, 0, W, HH); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clearColor(0.03, 0.02, 0.015, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             // the book: first so close that the cover is the whole window, then on the table, open
             const S = Math.exp(Math.log(big.s) * (1 - step(0, 0.86, k))), m = (S - 1) / (big.s - 1), bx = mix(R.x, big.x, m), by = mix(R.y, big.y, m), bw = R.w * S, bh = R.h * S, open = Math.PI * step(0.2, 1, k), D = Math.max(w, h) * 1.9 + bw * 0.4;

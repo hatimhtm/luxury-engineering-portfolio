@@ -1,5 +1,6 @@
 import type { Tick } from "./kit";
 import { travel } from "./kit";
+import { pacer } from "@/components/world/pacer";
 import { pretends } from "@/components/world/reel";
 
 /**
@@ -18,8 +19,7 @@ export const blind = (g: WebGLRenderingContext | WebGL2RenderingContext | null) 
 
 /** how fine a plain canvas may be drawn: as sharp as the screen, but never more dots than a slow processor can fill */
 export const sharp = (w: number, h: number, most = 1.4e6) => Math.max(0.75, Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / Math.max(1, w * h))));
-/** When the pictures come too slowly a plain canvas gets fewer dots, in two or three steps, never less than a readable number */
-export function pacer() { let ease = 1, slow = 0, t0 = 0; const born = performance.now(); return (w: number, dpr: number) => { const n = performance.now(), d = n - t0, least = w < 700 ? 0.9 : 0.55; t0 = n; slow = d > 400 || n - born < 1500 ? 0 : d > 30 ? slow + 1 : Math.max(0, slow - 0.4); if (slow > 8 && dpr * ease > least) { ease *= 0.76; slow = 0; } return Math.max(Math.min(dpr, least), dpr * ease); }; }
+export { pacer };
 /** A very small soft picture, made larger in two steps: the first one smooth, on few dots, so that the last one can be the cheap one */
 export function grower() { const m = document.createElement("canvas"); return (s: HTMLCanvasElement, k = 4) => { const g = m.getContext("2d")!, w = s.width * k, h = s.height * k; if (m.width !== w || m.height !== h) { m.width = w; m.height = h; } else g.clearRect(0, 0, w, h); g.imageSmoothingQuality = "high"; g.drawImage(s, 0, 0, w, h); return m; }; }
 /** The page's own code goes on without 3D: every order to the graphics card falls into nothing, and `c` is a plain canvas to draw on instead. Null when the machine can draw in 3D by itself. */

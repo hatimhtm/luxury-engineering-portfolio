@@ -1,4 +1,5 @@
 "use client";
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { clamp } from "@/components/world/story";
@@ -83,7 +84,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             if (gl) { gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper); gl.generateMipmap(gl.TEXTURE_2D); }
         };
         let flip = false, key = "";
-        const draw = (n: number) => {
+        const pace = pacer(); const draw = (n: number) => {
             raf = 0; const dt = last ? Math.min(0.05, (n - last) / 1000) : 1 / 60; last = n; if (!calm) t += dt; const { a, q, w, h } = Fr, st = now.current, tall = narrow;
             if (st.turn !== turn) { turn = st.turn; burn.fill(0); grow = 0; since = 0; went = -1; }
             if (ready >= need.length + 1) { inn = calm ? 1 : Math.min(1, inn + dt / 0.8); if (inn > 0.55) open = Math.min(1, open + dt / 2.5); }
@@ -101,7 +102,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
                 if (ready > 5 && pics["seats-house"] && pics["seats-light"]) { const W = sc.width, H = sc.height; sg.globalAlpha = 1; sg.globalCompositeOperation = "copy"; sg.drawImage(pics["seats-light"], 0, 0); sg.globalCompositeOperation = "multiply"; const c = lit.map((v) => Math.round(255 * Math.min(1, v * 1.15) ** 0.4545 * inn)); sg.fillStyle = `rgb(${c.join()})`; sg.fillRect(0, 0, W, H); sg.globalCompositeOperation = "destination-in"; sg.drawImage(pics["seats-light"], 0, 0); sg.globalCompositeOperation = "lighter"; sg.globalAlpha = Math.min(1, Math.max(0, house) ** 0.4545) * 0.86 * inn; sg.drawImage(pics["seats-house"], 0, 0); }
             }
             if (gl) {
-                const dpr = Math.min(window.devicePixelRatio || 1, tall ? 1.6 : 1.5), W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+                const dpr = pace(w, Math.min(window.devicePixelRatio || 1, tall ? 1.6 : 1.5)), W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
                 gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uOpen, step(0, 1, open)); gl.uniform1f(U.uHouse, Math.max(0, house)); gl.uniform1f(U.uPow, step(0.2, 0.9, inn)); gl.uniform1f(U.uT, t % 500); gl.uniform1f(U.uIn, inn); gl.uniform1f(U.uSink, sink); gl.uniform1f(U.uHush, tall ? 0.62 + 0.3 * k : k * 0.9); gl.uniform1f(U.uEnd, end); gl.uniform4f(U.uAt, sx - plan.s[0] * rw, sy - Math.min(gone, h * 1.6) - plan.s[1] * rh, rw, rh); gl.uniform3f(U.uLit, lit[0], lit[1], lit[2]);
                 const P = POSTERS(narrow), R: number[] = [], B: number[] = []; P.forEach((r, i) => { R.push(r.x, r.y, r.x + r.w, r.y + r.h); const o = st.out.find((x) => x.id === i); B.push(r.x + r.w * (o?.x ?? 0.5), r.y + r.h * (o?.y ?? 0.5), o && burn[i] < 1 ? burn[i] : 0); }); gl.uniform4fv(U.uR, R); gl.uniform3fv(U.uB, B); gl.drawArrays(gl.TRIANGLES, 0, 3);
             }

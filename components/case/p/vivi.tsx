@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef, type CSSProperties } from "react";
 import Screen, { Rider } from "@/components/world/bike/Screen";
 import { WHEEL, type Bike } from "@/components/world/bike/engine";
@@ -35,7 +36,7 @@ function Front({ s, tick }: { s: S; tick: Tick }) {
     useEffect(() => { wake.current(); }, [s]);
     useEffect(() => {
         const el = box.current!, calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData, lean = window.matchMedia("(pointer: coarse)").matches, page = el.closest(".case")!, line = page.querySelector<HTMLElement>(".vi-line")!, ground = page.querySelector<HTMLElement>(".vi-road")!, pic = el.querySelector<HTMLElement>(".vi-still")!;
-        let bike: Bike | null = null, film: Film | null = null, dead = false, raf = 0, last = 0, size = "", cut = 1, slow = 0, came = 0; const F = { p: 0, a: 0, q: 0, w: innerWidth, h: innerHeight, tall: innerWidth < innerHeight * 0.8 }, M = { sink: 0, sv: 0, nod: 0, nv: 0, v: 0, d: NaN };
+        const pace = pacer(); let bike: Bike | null = null, film: Film | null = null, dead = false, raf = 0, last = 0, size = "", came = 0; const F = { p: 0, a: 0, q: 0, w: innerWidth, h: innerHeight, tall: innerWidth < innerHeight * 0.8 }, M = { sink: 0, sv: 0, nod: 0, nv: 0, v: 0, d: NaN };
         const frame = (t: number) => {
             raf = 0; if (dead || !F.w) return; const dt = last ? clamp((t - last) / 1000, 0.001, 0.05) : 1 / 60; last = t; const { a, q, w, h, tall } = F, u = Math.min(w, h * 1.6), d = gone(el, F.p, { w, h, tall, t: 0, calm });
             // where it stands: in front of its name, then beside the question, then small, riding under the words
@@ -47,8 +48,7 @@ function Front({ s, tick }: { s: S; tick: Tick }) {
             M.sv = spring(M.sink, M.sv, two ? 0.030 : 0, 14, 0.32); M.sink += M.sv * dt; M.nv = spring(M.nod, M.nv, clamp(-acc * 0.0009, -0.03, 0.03) - (two ? 0.024 : 0), 13, 0.42); M.nod += M.nv * dt;
             came = calm ? 1 : Math.min(1, came + dt / 1.15); const c = 1 - (1 - came) ** 3, slip = (1 - c) * w * 0.9, heading = mix(mix(-34, -30, e1), -9, small ? 1 : soft(off, 0, 0.7)) * R * mix(0.35, 1, c), at = axle(0, 0, heading), roll = (d + (small ? X : away) - slip) / ppm / WHEEL;
             if (bike) {
-                const dpr = Math.min(window.devicePixelRatio || 1, lean ? 2.5 : 2, Math.sqrt((lean ? 2.4e6 : 7.4e6) / (w * h))) * cut, z = `${w}x${h}x${dpr.toFixed(3)}`; if (z !== size) { size = z; bike.resize(w, h, dpr); }
-                slow = dt > 0.024 ? slow + 1 : Math.max(0, slow - 0.3); if (slow > 9 && cut > 0.6) { cut *= 0.8; slow = 0; }
+                const dpr = pace(w, Math.min(window.devicePixelRatio || 1, lean ? 2.5 : 2, Math.sqrt((lean ? 2.4e6 : 7.4e6) / (w * h)))), z = `${w}x${h}x${dpr.toFixed(3)}`; if (z !== size) { size = z; bike.resize(w, h, dpr); }
                 bike.draw({ ...at, heading, lean: 0, steer: 14 * R * (1 - Math.max(e2, off)) * c, pitch: M.nod, sink: M.sink, roll, stand: 0, lamp: mix(0.35, 1, soft(q, 0, 0.12)), shade: 1 }, eyeFor(WIDE, X - slip, Y, ppm, w, h));
             } else if (film && !film.lost) { /* without 3D: its pictures, each cut out and measured from the place where the wheels stand */ const turn = roll / (Math.PI * 2), riding = small, leaving = !small && off > 0; film.show(w, h, a, 0, t / 1000, { how: "low", box: [X - slip, Y, ppm, ppm] }, riding ? "ride" : leaving ? "off" : "", false, riding ? Math.floor((turn - Math.floor(turn)) * 12) : leaving ? Math.round(off * 11) : -1); }
             else { if (film) el.classList.add("is-still"); const W = ppm * 1.86; pic.style.width = `${W.toFixed(1)}px`; pic.style.transform = `translate3d(${(X - W / 2).toFixed(1)}px,${(Y - W * 1.03).toFixed(1)}px,0)`; }

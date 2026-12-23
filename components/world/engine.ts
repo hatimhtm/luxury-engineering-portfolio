@@ -1,4 +1,5 @@
 /** Draws the phone and what comes out of it. One canvas, one frame at a time; everything it needs to know comes from ./story. */
+import { pretends } from "./reel";
 import { PHONE, phoneMesh } from "./body";
 import * as S from "./shaders";
 import { type Grid, COLS, pageOf, pagesOf, perPage, placeOf, PT } from "./home";
@@ -48,7 +49,7 @@ export function widthIn(face: Face) { const c = ruler(), seen = new Map<string, 
 
 export async function createWorld(canvas: HTMLCanvasElement, small: boolean, face: Face): Promise<World | null> {
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
-    if (!gl) return null;
+    if (!gl || pretends(gl)) return null; // without a graphics card the still pictures are better than four moving ones a second
     let gone = false, W = 1, H = 1, dpr = 1;
     const build = (v: string, f: string) => {
         const p = gl.createProgram()!;

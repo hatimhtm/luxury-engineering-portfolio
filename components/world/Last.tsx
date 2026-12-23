@@ -30,7 +30,7 @@ export default function Last() {
         const under = clamp((e - 2.1) / 0.6); stage.current!.style.transform = under ? `translate3d(0,${(-under * h * 0.12).toFixed(1)}px,0)` : ""; // the end of the page comes up over it
         const g = shared.world, el = shared.canvas; if (!g || !el) return;
         if (el.parentNode !== bed.current) { bed.current!.appendChild(el); size.current = ""; }
-        const key = `${w}x${h}`; if (key !== size.current) { size.current = key; const small = w < 768; g.resize(w, h, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(((small ? 1.7e6 : 4.6e6) * shared.ease) / (w * h)))); }
+        const key = `${w}x${h}`; if (key !== size.current) { size.current = key; const small = w < 768; g.resize(w, h, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((small ? 1.7e6 : 4.6e6) / (w * h))) * shared.ease); }
         if (!start.current) start.current = t; const want = dark.current ? 1 : 0; tone.current = tone.current < 0 ? want : tone.current + (want - tone.current) * 0.14;
         const long = placeAfter(OWN), roomy = words.current!.offsetTop > ((long.v + long.half * 1.1) * PT.h * w) / PT.w + 30, grid = tall ? (roomy ? OWN : SHORT) : DEVICE, place = placeAfter(grid), s = tellLast(e, { w, h, tall }, [place.u - 0.5, 0.5 - place.v], place.page), ground = paper(tone.current);
         const { at } = g.draw(s, { page: ground, tint: ground, dark: tone.current }, { grid, count: APPS.length, page: place.page, hot: -1, hotK: 0, press: 0, open: 3 }, { t: t - start.current, intro: 1, lean: [0, 0] });

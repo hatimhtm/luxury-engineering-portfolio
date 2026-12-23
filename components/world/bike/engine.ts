@@ -1,4 +1,5 @@
 /** Draws the scooter live: one mesh, nine moving groups, its shadow. It knows nothing of the page: it is told where the scooter stands and where the eye is. */
+import { pretends } from "../reel";
 import { BIKE_F, BIKE_V, FLOOR_F, FLOOR_V } from "./shaders";
 
 type V3 = [number, number, number];
@@ -53,7 +54,7 @@ async function unpack(url: string) {
 }
 
 export async function createBike(cv: HTMLCanvasElement, files: { mesh: string; ground: string }): Promise<Bike | null> {
-    const gl = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, powerPreference: "high-performance" }); if (!gl) return null;
+    const gl = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, powerPreference: "high-performance" }); if (!gl || pretends(gl)) return null;
     const [mesh, pic] = await Promise.all([unpack(files.mesh), fetch(files.ground).then((r) => r.blob()).then((b) => createImageBitmap(b))]);
     if (gl.isContextLost()) return null;
     const make = (v: string, f: string) => { const p = gl.createProgram()!; for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const h = gl.createShader(t)!; gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p); return p; };

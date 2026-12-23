@@ -1,5 +1,6 @@
 "use client";
 
+import { pacer } from "./pacer";
 import { useEffect, useRef, useState } from "react";
 import { over } from "./over";
 import PhoneFront from "./PhoneFront";
@@ -20,7 +21,7 @@ const T = {
 export default function Ride() {
     const sec = useRef<HTMLElement>(null), bed = useRef<HTMLDivElement>(null), name = useRef<HTMLHeadingElement>(null), words = useRef<HTMLDivElement>(null), ask = useRef<HTMLDivElement>(null), phone = useRef<HTMLDivElement>(null), app = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null), grip = useRef<HTMLDivElement>(null), hint = useRef<HTMLParagraphElement>(null), pic = useRef<HTMLImageElement>(null);
     const [two, setTwo] = useState(false), [still, setStill] = useState(false), load = useRef(false); load.current = two;
-    const bike = useRef<Bike | null>(null), live = useRef({ last: 0, s: NaN, v: 0, nod: 0, nodV: 0, sink: 0, sinkV: 0, yaw: 0, spin: 0, held: false, aim: NaN, left: NaN, key: "", used: false, said: new Map<string, string>(), size: "", born: 0, cut: 1, slow: 0, way: [] as [number, number, number][] });
+    const bike = useRef<Bike | null>(null), live = useRef({ last: 0, s: NaN, v: 0, nod: 0, nodV: 0, sink: 0, sinkV: 0, yaw: 0, spin: 0, held: false, aim: NaN, left: NaN, key: "", used: false, said: new Map<string, string>(), size: "", born: 0, cut: 1, pace: pacer(), way: [] as [number, number, number][] });
 
     /* the picture machine lives only while the scene is near */
     useEffect(() => {
@@ -29,7 +30,7 @@ export default function Ride() {
         let gone = false, busy = false, cv: HTMLCanvasElement | null = null, rest: ReturnType<typeof setTimeout> | undefined;
         const drop = () => { bike.current?.destroy(); bike.current = null; cv?.remove(); cv = null; live.current.size = ""; };
         const start = async () => {
-            if (busy || bike.current || gone) return; busy = true;
+            if (busy || bike.current || gone || live.current.pace.lost) return; busy = true;
             const c = document.createElement("canvas"); cv = c; bed.current!.appendChild(c); c.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (cv === c && !gone) { drop(); setStill(true); } });
             const small = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768, b = await import("./bike/engine").then((m) => m.createBike(c, { mesh: small ? FILES.small : FILES.big, ground: FILES.ground })).catch((e) => { console.error("scooter", String(e)); return null; });
             busy = false; if (gone) { b?.destroy(); return; } if (!b) { drop(); setStill(true); return; }
@@ -83,10 +84,10 @@ export default function Ride() {
 
         const b = bike.current;
         if (b) {
-            const lean = window.matchMedia("(pointer: coarse)").matches, dpr = Math.min(window.devicePixelRatio || 1, lean ? 2.5 : 2, Math.sqrt((lean ? 2.4e6 : 7.4e6) / (w * h))) * L.cut, size = `${w}x${h}x${dpr.toFixed(3)}`;
+            const lean = window.matchMedia("(pointer: coarse)").matches, most = Math.min(window.devicePixelRatio || 1, lean ? 2.5 : 2, Math.sqrt((lean ? 2.4e6 : 7.4e6) / (w * h))), dpr = most * L.cut, size = `${w}x${h}x${dpr.toFixed(3)}`;
             if (size !== L.size) { L.size = size; b.resize(w, h, dpr); L.key = ""; }
             const key = [s, pose.heading, pose.pitch * 3, pose.sink * 3, pose.stand, pose.steer].map((n) => n.toFixed(4)).join();
-            if (key !== L.key) { L.key = key; L.slow = dt > 0.024 ? L.slow + 1 : Math.max(0, L.slow - 0.3); if (L.slow > 9 && L.cut > 0.6) { L.cut *= 0.8; L.slow = 0; } // a slow machine gets fewer pixels, never fewer frames
+            if (key !== L.key) { L.key = key; L.cut = L.pace(w, most) / most; if (L.pace.lost) { b.destroy(); bike.current = null; bed.current!.querySelector("canvas")?.remove(); setStill(true); return; } // a slow machine gets fewer pixels, never fewer frames
                 if ((k <= 0 && q === 0) || q >= 1) b.clear(); else b.draw(pose, eye); }
             if (!L.born) L.born = f.t; bed.current!.style.opacity = String(clamp((f.t - L.born) / 0.3 + (k <= 0 ? 1 : 0)));
         } else L.size = L.size || "-";

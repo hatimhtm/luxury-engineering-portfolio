@@ -17,7 +17,7 @@ export class Flat {
             else { const s = this.low, g = s.getContext("2d")!; const N = w < h ? 30 : 64; s.width = N; s.height = Math.round((N * h) / w); g.imageSmoothingQuality = "high"; g.drawImage(this.sheet, N * (0.02 + 0.96 * bx), by * s.height, N * 0.96 * bw, bh * s.height); g.globalCompositeOperation = "source-in"; g.fillStyle = `rgb(${[3, 4, 5].map((i) => Math.round(Math.pow(clamp(wall[i]) * 0.55, 1 / 2.2) * 255)).join()})`; g.fillRect(0, 0, N, s.height); c.imageSmoothingQuality = "low"; c.globalAlpha = (w < h ? 0.46 : 0.58) * dark; c.drawImage(this.grow(s), h * 0.022, h * 0.03, w, h); c.globalAlpha = 1; }
             c.imageSmoothingQuality = "low"; c.drawImage(this.sheet, bx * w, by * h, bw * w, bh * h);
         }
-        const n = performance.now(); if (n - this.born > 2500) this.slow = n - t0 > 22 ? this.slow + 1 : Math.max(0, this.slow - 0.4); if (this.slow > 9 && this.many > 150e3) { this.many *= 0.72; this.slow = 0; }
+        const n = performance.now(); if (n - this.born > 1200) this.slow = n - t0 > 18 ? this.slow + 1 : Math.max(0, this.slow - 0.4); if (this.slow > 7 && this.many > 130e3) { this.many *= 0.66; this.slow = 0; }
     }
     /** all the dots go to the part of the window where the cloth hangs */
     private fill({ c, C, L, print }: Hung, w: number, h: number, up: number) {

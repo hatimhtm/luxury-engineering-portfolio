@@ -1,5 +1,6 @@
 "use client";
 
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef, type CSSProperties, type PointerEvent as RP } from "react";
 import { clamp } from "@/components/world/story";
 import { over } from "@/components/world/over";
@@ -43,11 +44,11 @@ function World({ s, tick }: { s: S; tick: Tick }) {
         const load = (f: string, x: WebGLTexture, k = 0) => { const m = new Image(); m.decoding = "async"; m.onload = () => { if (dead) return; flat?.put(k, m); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m); gl.generateMipmap(gl.TEXTURE_2D); have |= 1 << k; go(); }; m.src = `/world/case/ti-${f}.webp`; }; load("cut", cut, 3); load("0", T[0], 0); load("1", T[1], 1); load("2", T[2], 2);
         const face = `${getComputedStyle(page).getPropertyValue("--font-clash").trim() || "sans-serif"}, sans-serif`;
         document.fonts.load(`700 40px ${face}`, "TryIt").catch(() => []).then(() => { if (dead) return; const c = document.createElement("canvas"), px = tall ? 320 : 640, k = c.getContext("2d")! as CanvasRenderingContext2D & { letterSpacing: string }; k.font = `700 ${px}px ${face}`; k.letterSpacing = `${-px * 0.02}px`; const m = k.measureText("TryIt"), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight; c.width = Math.ceil(l + r + 8); c.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 8); k.font = `700 ${px}px ${face}`; k.letterSpacing = `${-px * 0.02}px`; k.fillStyle = "#fff"; k.fillText("TryIt", l + 4, m.actualBoundingBoxAscent + 4); nameW = c.width / c.height; flat?.word(c); gl.bindTexture(gl.TEXTURE_2D, name); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); have |= 16; go(); });
-        const draw = (n: number) => {
+        const pace = pacer(); const draw = (n: number) => {
             raf = 0; const dt = last ? Math.min(0.05, (n - last) / 1000) : 1 / 60; last = n; const { a, q, w, h } = Fr; if (!h) return; const ready = (have & 25) === 25; if (ready) inn = calm ? 1 : Math.min(1, inn + dt / 1.1); if (go1 < 1) t += dt;
             // one change of clothes at a time; a hurried hand gets the last one it asked for
             if (now.current.i !== to && go1 >= 1 && have & (1 << now.current.i)) { from = to; to = now.current.i; go1 = calm ? 1 : 0; const w = WEAR[to]; clearTimeout(hue); hue = window.setTimeout(() => { page.style.setProperty("--on", w.on); page.style.setProperty("--ground", w.ground); page.dataset.ink = to ? "dark" : "light"; if (stage.getBoundingClientRect().bottom > 0) over("case", to ? "light" : "dark"); }, calm ? 0 : 520); } if (go1 < 1) go1 = Math.min(1, go1 + dt / 1.5); const e = go1 < 0.5 ? 2 * go1 * go1 : 1 - (-2 * go1 + 2) ** 2 / 2;
-            const dpr = Math.min(devicePixelRatio || 1, 2), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
+            const dpr = pace(w, Math.min(devicePixelRatio || 1, 2)), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
             const k = step(0.05, 0.78, a), gone = q * travel(page), R = WIDE / HIGH, up = 1 - (1 - inn) ** 3;
             // the picture: a cover in the middle, then beside the words (on a phone it fills the top)
             let bw: number, bh: number, bx: number, by: number; if (tall) { bw = mix(w, w - 40, k); bh = Math.min(mix(h * 0.715, Math.min(h * 0.5, h - sized(tray).high - 22 - 82 - 16), k), bw / R * 1.02); bx = (w - bw) / 2; by = mix(h - bh, 82, k); } else { bh = mix(Math.min(h * 0.70, w * 0.5), Math.min(h * 0.8, w * 0.52), k); bw = bh * R; bx = mix((w - bw) / 2, Math.min(w - bw - Math.max(40, w / 2 - 680), w * 0.94 - bw), k); by = mix(h - bh + h * 0.0, (h - bh) / 2 + 26, k); } by += (1 - up) * h * 0.12 - gone; Object.assign(spot, { x: bx, y: by, w: bw, h: bh });

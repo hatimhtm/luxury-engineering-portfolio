@@ -1,5 +1,6 @@
 "use client";
 
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef, type CSSProperties, type PointerEvent as RP } from "react";
 import { clamp } from "@/components/world/story";
 import { iconAt } from "@/components/work4/Fleet";
@@ -53,9 +54,9 @@ function World({ s, tick }: { s: S; tick: Tick }) {
         const face = `${getComputedStyle(page).getPropertyValue("--font-clash").trim() || "sans-serif"}, sans-serif`; document.fonts.load(`700 40px ${face}`, "Click2Minimize").catch(() => []).then(() => { ready = 1; go(); });
         /** the window with the name of the page in it */
         const title = (w: number, h: number, d: number) => { const c = document.createElement("canvas"); c.width = Math.round(w * d); c.height = Math.round(h * d); const k = c.getContext("2d")! as CanvasRenderingContext2D & { letterSpacing: string }; k.scale(d, d); k.fillStyle = "#fbfaf7"; k.fillRect(0, 0, w, h); const r = tall ? 6 : 7.5, by = tall ? 21 : 26; ["#ff5f57", "#febc2e", "#28c840"].forEach((x, i) => { k.fillStyle = x; k.beginPath(); k.arc(by + i * r * 3.1, by, r, 0, 7); k.fill(); }); const L = tall ? ["Click2", "Minimize"] : ["Click2", "Minimize"]; let s = 100; k.letterSpacing = "0px"; k.font = `700 ${s}px ${face}`; const wide = Math.max(...L.map((x) => k.measureText(x).width)); s = Math.min((s * (w - by * 2.2)) / wide, ((h - by * 2.9) / L.length) * 1.12); k.font = `700 ${s}px ${face}`; k.letterSpacing = `${-s * 0.022}px`; k.fillStyle = "#14151a"; L.forEach((x, i) => k.fillText(x, by - s * 0.05, h - by * 1.15 - (L.length - 1 - i) * s * 0.86)); flat?.put(OWN, c); put(own, c); };
-        const draw = (n: number) => {
+        const pace = pacer(); const draw = (n: number) => {
             raf = 0; const dt = last ? Math.min(0.05, (n - last) / 1000) : 1 / 60; last = n; const { a, q, w, h } = Fr, st = now.current; if (!h || !ready || spots.length < 4) { if (ready && h) go(); return; } if (!calm) t += dt; inn = calm ? 1 : Math.min(1, inn + dt / 0.95);
-            const dpr = pl ? sharp(w, h, 1.3e6) : Math.min(devicePixelRatio || 1, tall ? 2 : 1.75), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
+            const dpr = pl ? sharp(w, h, 1.3e6) : pace(w, Math.min(devicePixelRatio || 1, tall ? 2 : 1.75)), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
             const gone = q * travel(page), dock = spots[0].y, ow = tall ? w - 32 : Math.min(w * 0.74, 1180), oh = tall ? w * 0.72 : Math.min(ow * 0.46, h * 0.56), key = `${ow | 0}${oh | 0}${dpr}`; if (key !== ownKey) { ownKey = key; title(ow, oh, dpr); }
             // the places: the name in the middle, then three windows lying over each other
             const B = tall ? [Math.max(h * 0.385, 318), dock - 26, 14, w - 14] : [104, dock - 44, Math.max(w * 0.45, w / 2 - 60), Math.min(w - 40, w / 2 + 700)], bw = B[3] - B[2], bh = B[1] - B[0]; const P = tall ? [[0.0, 0.0, 0.8], [0.2, 0.17, 0.8], [0.03, 0.44, 0.84]] : [[0.0, 0.02, 0.62], [0.32, 0.17, 0.68], [0.1, 0.4, 0.66]];

@@ -15,9 +15,9 @@ export function pretends(g: WebGLRenderingContext | WebGL2RenderingContext) {
 }
 
 export class Reel {
-    private roll: Roll | null = null; private blobs: (Blob | null)[] = []; private kept = new Map<number, ImageBitmap | null>(); private c: CanvasRenderingContext2D | null; private v: HTMLCanvasElement; private dead = false; private was = ""; private at = 0; private t0 = 0;
+    private roll: Roll | null = null; private blobs: (Blob | null)[] = []; private kept = new Map<number, ImageBitmap | null>(); private c: CanvasRenderingContext2D | null; private v: HTMLCanvasElement; /** the canvas it stands in for, which stays until the first picture is there */ private old: HTMLCanvasElement | null = null; shown = false; private dead = false; private was = ""; private at = 0; private t0 = 0;
     constructor(v: HTMLCanvasElement, private name: string, private ready: () => void) {
-        const soft: CanvasRenderingContext2DSettings = { willReadFrequently: true }; let c = v.getContext("2d", soft); if (!c) { const n = v.cloneNode() as HTMLCanvasElement; n.dataset.reel = "1"; v.after(n); v.style.visibility = "hidden"; v = n; c = n.getContext("2d", soft) as CanvasRenderingContext2D | null; } this.v = v; this.c = c;
+        const soft: CanvasRenderingContext2DSettings = { willReadFrequently: true }; let c = v.getContext("2d", soft); if (!c) { const n = v.cloneNode() as HTMLCanvasElement; n.dataset.reel = "1"; v.after(n); /* on top of the first one, wherever the page put that */ n.style.position = "absolute"; n.style.left = `${v.offsetLeft}px`; n.style.top = `${v.offsetTop}px`; this.old = v; v = n; c = n.getContext("2d", soft) as CanvasRenderingContext2D | null; } this.v = v; this.c = c;
         fetch(`/reel/${name}/reel.json`).then((r) => r.json()).then((r: Roll) => { if (this.dead) return; this.roll = r; this.blobs = r.shots.map(() => null); this.fetch(); ready(); }).catch(() => {});
     }
     /** first a few pictures along the whole way, then the ones between them, always the nearest to the visitor first */
@@ -36,7 +36,7 @@ export class Reel {
         let pic: ImageBitmap | null = null, j = i; for (let d = 0; d < r.shots.length && !pic; d++) for (const s of [i - d, i + d]) { const b = this.kept.get(s); if (b && (s < r.n) === (i < r.n)) { pic = b; j = s; break; } } if (!pic) { for (let d = 1; d < r.n; d++) { const s = this.blobs[i - d] ? i - d : this.blobs[i + d] ? i + d : -1; if (s >= 0) { this.want(s); break; } } if (this.kept.size === 0 || !this.was) return !!loop; }
         for (const q of Array.from(this.kept.keys())) if (this.kept.size > 26 && Math.abs(q - i) > 8 && q !== j) { this.kept.get(q)?.close(); this.kept.delete(q); }
         if (!pic) return !!loop; const X = Math.round(w * dpr), Y = Math.round(h * dpr), [, x0, y0, sw, sh, u0, ax, ay] = r.shots[j], s = eye.unit / u0, key = [j, X, Y, s.toFixed(4), eye.x.toFixed(1), eye.y.toFixed(1)].join(); if (key === this.was) return !!loop; this.was = key;
-        if (this.v.width !== X || this.v.height !== Y) { this.v.width = X; this.v.height = Y; } c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.imageSmoothingQuality = "high"; if (sw) c.drawImage(pic, eye.x + (x0 - ax) * s, eye.y + (y0 - ay) * s, sw * s, sh * s); return !!loop;
+        if (this.v.width !== X || this.v.height !== Y) { this.v.width = X; this.v.height = Y; } c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h); c.imageSmoothingQuality = "high"; if (sw) c.drawImage(pic, eye.x + (x0 - ax) * s, eye.y + (y0 - ay) * s, sw * s, sh * s); if (!this.shown) { this.shown = true; if (this.old) this.old.style.visibility = "hidden"; } return !!loop;
     }
     /** a small jump, for a press */
     hop() { this.v.animate([{ transform: "none" }, { transform: "translateY(3px) scaleY(0.985)", offset: 0.14 }, { transform: "translateY(-46px)", offset: 0.5, easing: "ease-in" }, { transform: "translateY(3px) scaleY(0.985)", offset: 0.88 }, { transform: "none" }], { duration: 620, easing: "ease-out" }); }

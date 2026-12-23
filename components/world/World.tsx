@@ -11,6 +11,7 @@ import Cookie from "./Cookie";
 import { DEVICE, ownGrid, pageOf, pagesOf, placeOf, PT, type Grid } from "./home";
 import { over } from "./over";
 import Still from "./Still";
+import { pacer } from "./pacer";
 import { beStill, shared, useStill } from "./shared";
 import { beats, between, clamp, go, mix, SCENES, tell, tellGuest, wordAt, type Layout, type Scene, type State } from "./story";
 
@@ -18,6 +19,7 @@ export const PAPER = [246 / 255, 245 / 255, 241 / 255], INK = [18 / 255, 19 / 25
 export const paper = (dark: number) => [0, 1, 2].map((i) => PAPER[i] + (INK[i] - PAPER[i]) * dark) as [number, number, number];
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
 const isScene = (id: string): id is Scene => (SCENES as string[]).includes(id);
+const STILLS = ["home", "gopilates", "estelle", "tubig", "films"] as const;
 /** what the page's own controls do with the phone; filled in once it is drawn */
 type Hands = { open: (i: number) => void; close: () => void; hot: (i: number, on: boolean) => void; press: (i: number, on: boolean) => void; show: (i: number) => void; flip: (by: number) => void; drag: { start: () => void; move: (dx: number) => void; end: (v: number) => void }; near: (i: number) => void };
 
@@ -63,7 +65,7 @@ export default function World() {
     const cat = useRef<HTMLDivElement>(null), scrim = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null), hands = useRef<Hands | null>(null);
     const { theme } = useTheme(), dark = useRef(theme === "dark"); dark.current = theme === "dark";
     const [live, setLive] = useState(false), [guest, setGuest] = useState<App | null>(null), [grid, setGrid] = useState<Grid>(DEVICE);
-    const calm = useStill();
+    const calm = useStill(), /** when the 3D has to stop half way: the scene the reader was at */ kept = useRef(0);
 
     useEffect(() => {
         const sec = box.current, st = stage.current, bed = slab.current;
@@ -88,9 +90,10 @@ export default function World() {
             // an app that is open over the first scene, and a leap from one scene to another
             const g = { app: null as App | null, i: 0, q: 0, on: false }; let trip: { from: State; at: number; ms: number; own: boolean } | null = null;
             const lines = Array.from(st.querySelectorAll<HTMLElement>("[data-beat]")).map((w) => ({ w, name: w.dataset.beat as Scene, ghost: w.dataset.ghost !== undefined, parts: Array.from(w.querySelectorAll<HTMLElement>("[data-line]")), on: true, y: 0, h: 0, x: 0 }));
+            const most = (w: number, h: number) => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((small ? 1.7e6 : 5.2e6) / (w * h))), pace = pacer();
             const measure = () => {
-                const w = st.clientWidth, h = st.clientHeight, sh = Math.min(h, hero.current!.parentElement!.clientHeight); if (!w || !h) return;
-                if (w !== L.w || h !== L.h) { const budget = (small ? 1.7e6 : 5.2e6) * shared.ease; world.resize(w, h, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(budget / (w * h)))); }
+                if (gone) return; const w = st.clientWidth, h = st.clientHeight, sh = Math.min(h, hero.current!.parentElement!.clientHeight); if (!w || !h) return;
+                if (w !== L.w || h !== L.h) world.resize(w, h, most(w, h) * shared.ease);
                 L.w = w; L.h = h; L.sh = sh; L.tall = w < h * 0.8; L.left = parseFloat(getComputedStyle(hero.current!).left) + hero.current!.parentElement!.offsetLeft; L.nav = L.tall ? (w < 768 ? 74 : 100) : 90;
                 top = sec.getBoundingClientRect().top + window.scrollY; run = Math.max(1, sec.offsetHeight - h * 2); // the last window of it is held while the next part comes up over it
                 if (!L.tall) for (const o of lines) if (o.name !== "films") { const word = wordAt(L, SCENE_NAME[o.name], 0.69 * L.w - 0.194 * L.h); o.w.style.top = `${(word.base + word.size * (o.name === "tubig" ? 0.24 : 0.05) + Math.min(30, L.h * 0.028)).toFixed(0)}px`; } else o.w.style.top = ""; else for (const o of lines) o.w.style.top = "";
@@ -104,7 +107,7 @@ export default function World() {
             const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) { over("stage", ""); document.documentElement.removeAttribute("data-bar-away"); } if (seen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }, { rootMargin: "80px" }); io.observe(st);
             const mouse = (e: PointerEvent) => { if (e.pointerType === "mouse") { aim[0] = (e.clientX / L.w) * 2 - 1; aim[1] = (e.clientY / L.h) * 2 - 1; } };
             window.addEventListener("pointermove", mouse, { passive: true });
-            const lost = (e: Event) => { e.preventDefault(); gone = true; cancelAnimationFrame(raf); setLive(false); beStill(); };
+            const lost = (e?: Event) => { e?.preventDefault(); const at = beats(L.tall).at; kept.current = STILLS.reduce((k, n, i) => (n !== "home" && p > at[n] - 0.5 ? i : k), 0); gone = true; cancelAnimationFrame(raf); setLive(false); beStill(); };
             el.addEventListener("webglcontextlost", lost);
 
             const placeFor = (name: Scene) => top + (beats(L.tall).at[name] / beats(L.tall).length) * run, now0 = () => performance.now();
@@ -126,13 +129,13 @@ export default function World() {
             window.addEventListener("keydown", keys); window.addEventListener("popstate", back);
 
             let tucked = false; const bar = (on: boolean) => { if (on !== tucked) { tucked = on; document.documentElement.toggleAttribute("data-bar-away", on); } };
-            let late = 0, sunk = 0, pose = -1, cream = 0, usable: boolean | null = null, matrix = "", shift = "";
+            let sunk = 0, pose = -1, cream = 0, usable: boolean | null = null, matrix = "", shift = "";
             const frame = (now: number) => {
                 raf = 0; if (gone) return; if (!seen) return; raf = requestAnimationFrame(frame);
                 if (el.parentNode !== bed) { bed.appendChild(el); L.w = 0; measure(); } // back from the last scene
                 const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; if (!begun) begun = now;
                 // a phone that cannot keep up gets a slightly softer picture, never a slower one
-                if (now - begun > 1200) { late = dt > 0.0235 ? late + 1 : Math.max(0, late - 0.4); if (late > 22 && shared.ease > 0.45) { late = 0; shared.ease *= 0.7; L.w = 0; measure(); } }
+                if (now - begun > 1200) { const m = most(L.w, L.h), k = pace(L.w, m) / m; if (Math.abs(k - shared.ease) > 0.01) { shared.ease = k; world.resize(L.w, L.h, m * k); } if (pace.lost) { lost(); return; } }
                 const B = beats(L.tall), want = clamp((window.scrollY - top) / run) * B.length;
                 // the wheel moves in steps, the scene does not: it follows closely and settles in a fifth of a second
                 p = p < 0 ? want : Math.abs(want - p) < 0.0005 ? want : p + (want - p) * (1 - Math.exp(-(coarse ? 18 : 10) * dt));
@@ -242,8 +245,8 @@ export default function World() {
 
     if (calm) return (
         <section className="world is-live is-still relative" aria-label="Apps and films">
-            {(["home", "gopilates", "estelle", "tubig", "films"] as const).map((n) => (
-                <div key={n} className="world-still">
+            {STILLS.map((n, i) => (
+                <div key={n} className="world-still" ref={i ? (el) => { if (el && kept.current === i) { kept.current = 0; el.scrollIntoView({ block: "start", behavior: "instant" }); } } : undefined}>
                     <Still name={n} dark={n === "home"} />
                     <div className="absolute inset-0 mx-auto max-w-[1360px] px-5 md:px-10">{n === "home" ? <div className="world-first text-ink">{first}</div> : said[n]}</div>
                 </div>

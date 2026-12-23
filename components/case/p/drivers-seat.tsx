@@ -1,5 +1,6 @@
 "use client";
 
+import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef, type KeyboardEvent as RK } from "react";
 import { clamp } from "@/components/world/story";
 import type { Life, Set, Tick } from "../kit";
@@ -99,9 +100,9 @@ function World({ s, tick }: { s: S; tick: Tick }) {
         document.fonts.load(`700 40px ${face}`, "The driver’s seat").catch(() => []).then(() => { ready = 1; go(); });
         // the drive
         const Fr = { a: 0, q: 0, w: innerWidth, h: innerHeight }, D = { z: 0, v: 0, x: 1.8, ang: 0, om: 0, yaw: 0, pit: 0, sx: 0, rum: 0, turn: 0, blink: 0, spd: 80, show: 80, lit: 1, buzz: 0, in: 0 }, eye = { x: 0, y: 0, tx: 0, g0: NaN }, cvv = (z: number) => 17 * Math.sin(z * 0.0061) + 5 * Math.sin(z * 0.0137 + 1), cvd = (z: number) => 17 * 0.0061 * Math.cos(z * 0.0061) + 5 * 0.0137 * Math.cos(z * 0.0137 + 1);
-        const draw = (n: number) => {
+        const pace = pacer(); const draw = (n: number) => {
             raf = 0; const dt = last ? Math.min(0.05, (n - last) / 1000) : 1 / 60; last = n; const { a, q, w, h } = Fr, st = now.current; if (!h) return; if (!ready) { go(); return; } if (!calm) t += dt; D.in = calm ? 1 : Math.min(1, D.in + dt / 1.2); const come = 1 - (1 - D.in) ** 3;
-            const dpr = pl ? sharp(w, h, 1.2e6) : Math.min(devicePixelRatio || 1, tall ? 1.8 : 1.6), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
+            const dpr = pl ? sharp(w, h, 1.2e6) : pace(w, Math.min(devicePixelRatio || 1, tall ? 1.8 : 1.6)), PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (PW !== W || PH !== HH) { W = cv.width = PW; HH = cv.height = PH; gl.viewport(0, 0, W, HH); }
             const gone = q * travel(page), sit = step(0.42, 0.86, a), go2 = step(0.08, 1, a), F = tall ? 1.02 : 0.92, wide = tall ? w * 0.9 : Math.min(w * 0.76, h * 1.42), key = `${wide | 0}${dpr}`; if (key !== nameKey) { nameKey = key; title(Math.min(2048, wide * dpr * 1.15)); }
             const ink = gone + 44 > h * 0.45 ? "light" : "dark"; if (page.dataset.ink !== ink) page.dataset.ink = ink;
             // the road goes by, the wheel answers
