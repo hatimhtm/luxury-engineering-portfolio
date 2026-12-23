@@ -36,7 +36,7 @@ function Front({ s, tick }: { s: S; tick: Tick }) {
         const el = box.current!, calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData, lean = window.matchMedia("(pointer: coarse)").matches, page = el.closest(".case")!, line = page.querySelector<HTMLElement>(".vi-line")!, ground = page.querySelector<HTMLElement>(".vi-road")!, pic = el.querySelector<HTMLElement>(".vi-still")!;
         let bike: Bike | null = null, dead = false, raf = 0, last = 0, size = "", cut = 1, slow = 0, came = 0; const F = { p: 0, a: 0, q: 0, w: 0, h: 0, tall: false }, M = { sink: 0, sv: 0, nod: 0, nv: 0, v: 0, d: NaN };
         const frame = (t: number) => {
-            raf = 0; if (dead || !F.w) return; const dt = last ? clamp((t - last) / 1000, 0.001, 0.05) : 1 / 60; last = t; const { a, q, w, h, tall } = F, u = Math.min(w, h * 1.6), d = gone(el, F.p, { w, h, tall, t: 0 });
+            raf = 0; if (dead || !F.w) return; const dt = last ? clamp((t - last) / 1000, 0.001, 0.05) : 1 / 60; last = t; const { a, q, w, h, tall } = F, u = Math.min(w, h * 1.6), d = gone(el, F.p, { w, h, tall, t: 0, calm });
             // where it stands: in front of its name, then beside the question, then small, riding under the words
             const e1 = soft(a, 0, 1), off = clamp(q / 0.075), small = q >= 0.075, back = clamp((q - 0.085) / 0.05), e2 = small ? 1 : 0, big = tall ? w * 0.55 : (u * 0.40) / 1.2, mid = tall ? w * 0.42 : (u * 0.33) / 1.2, road = h * (tall ? 0.955 : 0.94);
             // it rides off to the right, and comes back from the left, small, on the road under the words

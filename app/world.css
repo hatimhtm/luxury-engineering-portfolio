@@ -201,7 +201,8 @@ main:has(> .last) + .foot { margin-top: -50vh; } main:has(> .post, > .lay, > .wa
 .foot-name { display: flex; justify-content: center; gap: 0.24em; margin-top: 3.4rem; font-size: min(12.9vw, 25rem); line-height: 0.96; letter-spacing: -0.022em; white-space: nowrap; }
 .foot-word { display: flex; overflow: hidden; padding: 0.05em 0.03em 0.02em; margin-inline: -0.03em; }
 .foot-word i { display: block; font-style: normal; will-change: transform; }
-.foot-small { margin-top: 1rem; text-align: center; font-size: 14px; color: rgb(var(--ink) / 0.55); }
+.foot-small { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1.8rem; margin-top: 0.6rem; font-size: 14px; color: rgb(var(--ink) / 0.6); }
+.foot-motion { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 500; -webkit-tap-highlight-color: transparent; } .foot-motion i { position: relative; width: 34px; height: 20px; border-radius: 99px; background: rgb(var(--ink) / 0.22); } .foot-motion i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: rgb(var(--ink) / 0.8); } .foot-motion[aria-pressed="true"] i { background: #3a55d9; } .foot-motion[aria-pressed="true"] i::after { left: 17px; background: #fff; } @media (hover: hover) and (pointer: fine) { .foot-motion:hover { color: rgb(var(--ink)); } }
 .foot-cat { display: none; position: absolute; left: 44.5%; bottom: calc(100% + 3.1rem); width: 230px; height: 196px; clip-path: inset(-40px -70px 0 -70px); -webkit-tap-highlight-color: transparent; }
 main:has(> .last) + .foot .foot-cat { display: block; } @media (prefers-reduced-motion: reduce) { main:has(> .last) + .foot .foot-cat { display: none; } }
 .foot-cat img { position: absolute; left: -55px; top: -6px; width: 340px; max-width: none; height: 340px; transform: translate3d(0, calc((1 - var(--up, 1)) * 210px), 0); transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1); }
@@ -216,7 +217,7 @@ main:has(> .last) + .foot .foot-cat { display: block; } @media (prefers-reduced-
   .foot-links a { padding-block: 0.6rem; }
   .foot-cat { left: auto; right: 1rem; bottom: calc(100% + 2.3rem); width: 170px; height: 145px; } .foot-cat img { left: -41px; top: -5px; width: 252px; height: 252px; } .foot-cat[data-shy] img { transform: translate3d(0, 112px, 0); }
 }
-@media (max-aspect-ratio: 4/5) { .foot-name { flex-direction: column; align-items: flex-start; gap: 0; padding-inline: 1.1rem; margin-top: 2.2rem; font-size: 20.2vw; line-height: 0.9; } .foot-small { text-align: left; padding-inline: 1.25rem; } }
+@media (max-aspect-ratio: 4/5) { .foot-name { flex-direction: column; align-items: flex-start; gap: 0; padding-inline: 1.1rem; margin-top: 2.2rem; font-size: 20.2vw; line-height: 0.9; } .foot-small { justify-content: space-between; padding-inline: 1.25rem; } }
 @media (min-width: 768px) and (max-width: 959.98px) { .foot-in { padding-inline: 2.5rem; } }
 
 /* no page here: Cookie looks out of the zero */

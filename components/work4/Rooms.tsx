@@ -41,11 +41,11 @@ const ROOMS: Room[] = [
 
 export default function Rooms() {
     const box = useRef<HTMLDivElement>(null), rooms = useRef<(HTMLAnchorElement | null)[]>([]), last = useRef<string[]>([]);
-    useScrub(box, 6, (e, { w, h }) => {
+    useScrub(box, 6, (e, { w, h, calm }) => {
         const boxTop = h - e * h, stack = w < 960, first = rooms.current[0]!, each = first.offsetHeight + (stack ? parseFloat(getComputedStyle(first).marginBottom) : 0), pad = stack ? parseFloat(getComputedStyle(box.current!).paddingTop) : 0;
         rooms.current.forEach((r, i) => {
-            if (!r) return; const tall = r.offsetHeight, top = boxTop + (stack ? pad + i * each : r.offsetTop); if (!stack && (top > h * 1.3 || top + tall < -h * 0.4)) return; if (stack && top > h * 1.3 && last.current[i] === undefined) return;
-            const k = 1 - (1 - clamp((h - top) / (h * (stack ? 0.86 : 0.92)))) ** 2, t = clamp((h - top) / (h + tall)), under = stack && i < rooms.current.length - 1 ? clamp((90 - top) / each) : 0, key = `${k.toFixed(3)}${t.toFixed(3)}${under.toFixed(3)}`;
+            if (!r) return; const tall = r.offsetHeight, top = boxTop + (stack ? pad + i * each : r.offsetTop); if (!stack && !calm && (top > h * 1.3 || top + tall < -h * 0.4)) return; if (stack && !calm && top > h * 1.3 && last.current[i] === undefined) return;
+            const k = calm ? 1 : 1 - (1 - clamp((h - top) / (h * (stack ? 0.86 : 0.92)))) ** 2, t = calm ? 0.5 : clamp((h - top) / (h + tall)), under = stack && !calm && i < rooms.current.length - 1 ? clamp((90 - top) / each) : 0, key = `${k.toFixed(3)}${t.toFixed(3)}${under.toFixed(3)}`;
             if (last.current[i] === key) return; last.current[i] = key;
             r.style.setProperty("--k", k.toFixed(4)); r.style.setProperty("--t", t.toFixed(4)); r.style.setProperty("--arc", (1 - (2 * t - 1) ** 2).toFixed(4)); if (stack) { r.style.setProperty("--under", under.toFixed(3)); r.style.visibility = under >= 1 ? "hidden" : ""; } // the next card covers it whole: nothing to draw, nothing to peek out
         });

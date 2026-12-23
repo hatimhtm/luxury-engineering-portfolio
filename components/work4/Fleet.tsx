@@ -6,6 +6,7 @@ import { APPS, type App } from "@/lib/apps";
 import { DEVICE, placeOf } from "@/components/world/home";
 import PhoneFront from "@/components/world/PhoneFront";
 import { clamp, go, mix } from "@/components/world/story";
+import { useCalm } from "@/components/motion/useCalm";
 import { useScrub } from "@/components/world/useScrub";
 
 const KINDS = [["all", "Everything", "All"], ["phone", "On a phone", "Phone"], ["mac", "On a Mac", "Mac"], ["web", "On the web", "Web"], ["play", "Tools and play", "Play"]] as const;
@@ -26,7 +27,7 @@ export default function Fleet() {
     const icons = useRef<(HTMLAnchorElement | null)[]>([]), [kind, setKind] = useState<Kind>("all");
     const body = useRef(LIST.map(() => ({ x: 0, y: 0, s: 1, vx: 0, vy: 0, vs: 0 }))), before = useRef(0), tint = useRef({ on: 0, to: 0, x: 0, y: 0, i: -1 });
     const order = useMemo(() => { let n = 0; return LIST.map((a) => (kind === "all" || kindOf(a) === kind ? n++ : -1)); }, [kind]), many = Math.max(...order) + 1;
-    const now = useRef({ order, many }); now.current = { order, many };
+    const chosen = useRef(false), now = useRef({ order, many }); now.current = { order, many };
     const [size, setSize] = useState({ rows: 5, tall: false, over: 0 });
 
     // the field of icons, in pixels: how many stand side by side, how large they are, and how far the index runs past the window on a phone
@@ -40,7 +41,7 @@ export default function Fleet() {
     };
     useEffect(() => { const m = () => { const w = document.documentElement.clientWidth, h = stage.current!.offsetHeight, tall = w < h * 0.8, f = field(w, h, tall, many); setSize({ rows: 0, tall, over: Math.round(f.over) }); }; m(); window.addEventListener("resize", m); return () => window.removeEventListener("resize", m); }, [many]);
 
-    useScrub(sec, 2.6, (e, { w, h, tall, t }) => {
+    const again = useScrub(sec, 2.6, (e, { w, h, tall, t, calm }) => {
         const p = e - 1, dt = before.current ? clamp(t - before.current, 0, 0.05) : 1 / 60; before.current = t;
         const f = field(w, h, tall, now.current.many), pan = Math.min(f.over, Math.max(0, p - 1.45) * h), high = tall ? Math.min(h * 0.86, (w * 0.80) / 0.479) : h * 1.02, wide = high * 0.479;
         const sink = go(p, 0.42, 1.2), px = w / 2, py = mix(tall ? h * 0.315 : h * 0.37, h * 1.12, sink), tip = go(p, 0.05, 1.0);
@@ -56,18 +57,20 @@ export default function Fleet() {
         LIST.forEach((_, n) => {
             const el = icons.current[n]!, i = n < 3 ? n : n + 1, shown = i < DEVICE.dock + 20, [gx, gy] = placeOf(DEVICE, shown ? i : DEVICE.dock + ((i * 7) % 20));
             const at = now.current.order[n], b = body.current[n], tx = at < 0 ? b.x : f.side + f.px * ((at % f.cols) + 0.5), ty = at < 0 ? b.y : f.top + f.py * Math.floor(at / f.cols) + (f.icon * f.z) / 2, ts = at < 0 ? 0 : f.z;
-            if (!b.x) { b.x = tx; b.y = ty; } // a spring of its own for each, so they arrive one after the other and never in step
+            if (!b.x || calm) { b.x = tx; b.y = ty; if (calm) b.s = ts; } // a spring of its own for each, so they arrive one after the other and never in step
             const stiff = 95 + 70 * Math.abs(odd(n, 3)), damp = 2 * Math.sqrt(stiff) * 0.86; b.vx += ((tx - b.x) * stiff - b.vx * damp) * dt; b.vy += ((ty - b.y) * stiff - b.vy * damp) * dt; b.vs += ((ts - b.s) * 170 - b.vs * 25) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.s += b.vs * dt;
             const row = Math.floor(((i - 4) % 20) / 4), late = shown ? (i < 4 ? 0.26 : row * 0.045) : 0.10 + 0.24 * Math.abs(odd(n, 7)), c = go(p, 0.16 + late, 0.92 + late), up = Math.sin(Math.PI * c);
             const sx = left + (gx + 36) * q, sy = topOf + (gy + 36) * q, x = mix(sx, b.x, c) + up * odd(n, 1) * w * (tall ? 0.28 : 0.27), y = mix(sy, b.y - pan, c) - up * h * (0.05 + 0.10 * Math.abs(odd(n, 2))), s = mix((72 * q) / f.icon, b.s, c) * (1 + up * (0.35 + 0.65 * Math.abs(odd(n, 4))));
             const seen = shown ? 1 : clamp((c - 0.03) / 0.10), edge = tall ? clamp((y - (f.icon * b.s) / 2 - f.top + 17) / 17) : 1; /* gone before it reaches the row of kinds */
             el.style.width = el.style.height = `${f.icon}px`; el.style.transform = `translate3d(${(x - f.icon / 2).toFixed(1)}px,${(y - f.icon / 2).toFixed(1)}px,0) rotate(${(up * odd(n, 5) * 26).toFixed(2)}deg) scale(${Math.max(0.001, s).toFixed(4)})`;
-            el.style.opacity = String(Math.min(seen, c > 0.95 ? clamp(b.s * 1.6) * edge : 1)); el.style.visibility = (b.s < 0.05 && at < 0) || y > h + 90 || y < -90 ? "hidden" : ""; el.style.zIndex = up > 0.05 ? String(3 + (n % 5)) : "2";
+            el.style.opacity = String(Math.min(seen, c > 0.95 ? clamp(b.s * 1.6) * edge : 1)); el.style.visibility = (b.s < 0.05 && at < 0) || y > h + 90 || y < -90 || (c > 0.95 && edge <= 0) ? "hidden" : ""; /* once out of sight it can no longer be pressed through the row of kinds */ el.style.zIndex = up > 0.05 ? String(3 + (n % 5)) : "2";
         });
-        const g = tint.current; g.on += (g.to - g.on) * (1 - Math.exp(-9 * dt)); if (g.i >= 0) { const b = body.current[g.i]; g.x += (b.x - g.x) * (g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); g.y += (b.y - pan - g.y) * (g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); }
+        const g = tint.current; g.on += (g.to - g.on) * (calm ? 1 : 1 - Math.exp(-9 * dt)); if (g.i >= 0) { const b = body.current[g.i]; g.x += (b.x - g.x) * (calm || g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); g.y += (b.y - pan - g.y) * (calm || g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); }
         glow.current!.style.opacity = String(g.on * settled); glow.current!.style.transform = `translate3d(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px,0)`;
     });
-    const near = (n: number) => { tint.current.i = n; tint.current.to = n < 0 ? 0 : 1; if (n >= 0) glow.current!.style.setProperty("--glow", LIST[n].ground[0]); };
+    const near = (n: number) => { tint.current.i = n; tint.current.to = n < 0 ? 0 : 1; if (n >= 0) glow.current!.style.setProperty("--glow", LIST[n].ground[0]); again(); };
+    const calm = useCalm(), room = useRef<HTMLDivElement>(null); // with less motion nothing flies: what is left is there at once, out of a short fade
+    useEffect(() => { if (calm && kind !== "all" || calm && chosen.current) room.current!.animate({ opacity: [0, 1] }, { duration: 240, easing: "ease-out" }); chosen.current = kind !== "all"; }, [kind, calm]);
 
     return (
         <section ref={sec} className="fleet" style={{ height: `calc(${size.tall ? 245 : 255}lvh + ${size.over}px)` }} aria-labelledby="work-title">
@@ -81,7 +84,7 @@ export default function Fleet() {
                         {KINDS.map(([id, label, short]) => <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)} aria-label={label}><span className="is-long">{label}</span><span className="is-short">{short}</span></button>)}
                     </div>
                 </div>
-                <div className="fleet-icons">
+                <div ref={room} className="fleet-icons">
                     {LIST.map((a, n) => (
                         <Link key={a.id} href={hrefOf(a)} prefetch={false} ref={(l) => { icons.current[n] = l; }} className="fleet-icon" aria-label={`${a.name}. ${a.line}`} tabIndex={order[n] < 0 ? -1 : undefined} onPointerEnter={(e) => e.pointerType === "mouse" && near(n)} onPointerLeave={() => near(-1)} onFocus={() => near(n)} onBlur={() => near(-1)}>
                             <i style={iconAt(a.id)} /><span>{a.label}</span>

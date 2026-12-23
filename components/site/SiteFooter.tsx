@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "@phosphor-icons/react";
+import { MotionSwitch } from "@/components/ui/Motion";
 import { useTone } from "@/components/world/useTone";
 import { clamp } from "@/components/world/story";
 import { useScrub } from "@/components/world/useScrub";
@@ -49,7 +50,7 @@ export default function SiteFooter() {
             <p className="foot-name display" aria-label="Hatim El Hassak">
                 {NAME.map((word) => <span key={word} aria-hidden className="foot-word">{word.split("").map((c) => { const i = at++; return <i key={i} ref={(l) => { letters.current[i] = l; }}>{c === " " ? "\u00a0" : c}</i>; })}</span>)}
             </p>
-            <p className="foot-small">© 2026 Hatim El Hassak</p>
+            <p className="foot-small"><span>© 2026 Hatim El Hassak</span><MotionSwitch /></p>
         </footer>
     );
 }

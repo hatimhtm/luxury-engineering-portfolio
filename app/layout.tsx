@@ -9,6 +9,7 @@ import SiteNav from "@/components/site/SiteNav";
 import SiteFooter from "@/components/site/SiteFooter";
 import PageTurn from "@/components/motion/PageTurn";
 import { themeScript } from "@/lib/theme-script";
+import { motionScript, motionStyles } from "@/lib/motion-script";
 import { og } from "@/lib/meta";
 import { SITE_URL } from "@/lib/site";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -58,8 +59,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <html lang="en" className={`${satoshi.variable} ${clash.variable}`} suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+                <script dangerouslySetInnerHTML={{ __html: motionScript }} />
             </head>
             <body className="bg-page text-ink antialiased">
+                <script dangerouslySetInnerHTML={{ __html: motionStyles }} />
                 <ThemeProvider>
                     <SiteNav />
                     <main>{children}</main>
