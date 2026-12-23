@@ -23,11 +23,13 @@ void main(){ vec2 u=gl_FragCoord.xy/uRes; u.y=1.-u.y; vec2 d=(u-uSun)*vec2(uRes.
 const SP_V = `${H}in vec2 p; uniform vec2 uRes; uniform vec4 uAt, uUv; uniform vec2 uSpin; out vec2 vP, vU; void main(){ vP=p; vU=mix(uUv.xy,uUv.zw,p*vec2(.5,.5)+.5); vec2 q=vec2(p.x*uSpin.x-p.y*uSpin.y,p.x*uSpin.y+p.y*uSpin.x); vec2 a=uAt.xy+q*uAt.zw; gl_Position=vec4(a.x/uRes.x*2.-1.,1.-a.y/uRes.y*2.,0.,1.); }`;
 const SP_F = `${H}in vec2 vP, vU; out vec4 o; uniform sampler2D uT; uniform float uFade, uSoft, uKind; uniform vec3 uInk;
 void main(){ if(uKind>1.5){ float r=length(vP); o=vec4(uInk,1.)*(1.-smoothstep(0.,1.,r))*(1.-r*.5)*uFade; return; } vec4 c=uSoft>.01?(textureLod(uT,vU,uSoft)*.4+textureLod(uT,vU+vec2(.004,.003),uSoft)*.3+textureLod(uT,vU-vec2(.004,.003),uSoft)*.3):texture(uT,vU,-.4); o=uKind>.5?vec4(uInk,1.)*c.a*uFade:c*uFade; }`;
-const GL_F = `${H}in vec2 vP, vU; out vec4 o; uniform sampler2D uBack, uBend, uLight, uJuice; uniform vec2 uRes, uBox; uniform vec3 uCol; uniform float uLiq, uFade; uniform vec4 uAt;
+const GL_F = `${H}in vec2 vP, vU; out vec4 o; uniform sampler2D uBack, uBend, uLight, uJuice; uniform vec2 uRes, uBox; uniform vec3 uCol; uniform float uLiq, uFade, uWide; uniform vec4 uAt;
 vec3 L(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
-void main(){ vec4 m=texture(uBend,vU); vec2 d=m.xy; float thru=m.z; float j=uLiq>.5?texture(uJuice,vU).r:0.; vec2 a=uAt.xy+vP*uAt.zw; vec2 q=a+d*uBox; vec2 k=d*uBox*.012; vec2 R=uRes; vec2 f=vec2(1,-1);
-  vec3 b=vec3(L(texture(uBack,(q-k)/R*f+vec2(0,1)).rgb).r,L(texture(uBack,q/R*f+vec2(0,1)).rgb).g,L(texture(uBack,(q+k)/R*f+vec2(0,1)).rgb).b);
-  vec3 c=b*thru*mix(vec3(1.),uCol,j*.94)+L(texture(uLight,vU).rgb)*1.12; float at=step(.0001,1.-abs(d.x)-abs(d.y)-abs(1.-thru)); o=vec4(pow(c,vec3(1./2.2)),1.)*uFade; }`;
+vec3 seen(vec2 u, vec2 p){ vec4 m=textureLod(uBend,u,0.); vec2 d=m.xy; float j=uLiq>.5?texture(uJuice,u).r:0.; vec2 a=uAt.xy+p*uAt.zw, q=a+d*uBox, k=d*uBox*.012, f=vec2(1,-1), z=vec2(0,1);
+  vec3 b=vec3(L(textureLod(uBack,(q-k)/uRes*f+z,0.).rgb).r,L(textureLod(uBack,q/uRes*f+z,0.).rgb).g,L(textureLod(uBack,(q+k)/uRes*f+z,0.).rgb).b);
+  return pow(b*m.z*mix(vec3(1.),uCol,j*.94)+L(textureLod(uLight,u,0.).rgb)*1.12,vec3(1./2.2)); }
+/* cut glass turns from one picture to another inside a single pixel: each pixel looks through it several times */
+void main(){ vec2 ux=dFdx(vU), uy=dFdy(vU), px=dFdx(vP), py=dFdy(vP); vec3 c=vec3(0); const vec2 T[8]=vec2[8](vec2(.13,-.62),vec2(-.62,-.38),vec2(.70,-.13),vec2(-.20,.20),vec2(.38,.45),vec2(-.70,.38),vec2(-.13,-.20),vec2(.05,.78)); for(int i=0;i<8;i++){ vec2 t=T[i]*uWide; c+=min(seen(vU+ux*t.x+uy*t.y,vP+px*t.x+py*t.y),1.); } o=vec4(c/8.,1.)*uFade; }`;
 
 function World({ s, tick }: { s: S; tick: Tick }) {
     const room = useRef<HTMLDivElement>(null), now = useRef(s), wake = useRef(() => {}); now.current = s;
@@ -75,7 +77,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             if (all && story < 1) { sprite(bx, by + bh * 0.435, bw * 1.35, bh * 0.085, 0, [0, 0, 1, 1], 2, 0.42 * show, 0, B.map((v, i) => v * [0.45, 0.32, 0.28][i])); sprite(bx + bw * 0.12, by + bh * 0.445, bw * 0.8, bh * 0.04, 0, [0, 0, 1, 1], 2, 0.8 * show, 0, C); }
             gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, W, Hh, 0, 0, W, Hh, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             if (all && by - bh * 0.6 < h && by + bh * 0.6 > 0) {
-                const glass = (x: number, y: number, gw: number, gh: number, spin: number, m: WebGLTexture, l: WebGLTexture, liq: number) => { const u = Gl.u; gl.useProgram(Gl.p); gl.uniform2f(u.uRes, w, h); gl.uniform1i(u.uBack, 0); gl.uniform1i(u.uBend, 1); gl.uniform1i(u.uLight, 2); gl.uniform1i(u.uJuice, 3); unit(0, T.back); unit(1, m); unit(2, l); unit(3, T.juice); gl.uniform4f(u.uAt, x, y, gw / 2, gh / 2); gl.uniform4f(u.uUv, 0, 0, 1, 1); gl.uniform2f(u.uSpin, Math.cos(spin), Math.sin(spin)); gl.uniform2f(u.uBox, gw, gh); gl.uniform3fv(u.uCol, C); gl.uniform1f(u.uLiq, liq); gl.uniform1f(u.uFade, show); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+                const glass = (x: number, y: number, gw: number, gh: number, spin: number, m: WebGLTexture, l: WebGLTexture, liq: number) => { const u = Gl.u; gl.useProgram(Gl.p); gl.uniform2f(u.uRes, w, h); gl.uniform1i(u.uBack, 0); gl.uniform1i(u.uBend, 1); gl.uniform1i(u.uLight, 2); gl.uniform1i(u.uJuice, 3); unit(0, T.back); unit(1, m); unit(2, l); unit(3, T.juice); gl.uniform4f(u.uAt, x, y, gw / 2, gh / 2); gl.uniform4f(u.uUv, 0, 0, 1, 1); gl.uniform2f(u.uSpin, Math.cos(spin), Math.sin(spin)); gl.uniform2f(u.uBox, gw, gh); gl.uniform3fv(u.uCol, C); gl.uniform1f(u.uLiq, liq); gl.uniform1f(u.uFade, show); gl.uniform1f(u.uWide, 1.2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
                 glass(bx, by, bw, bh, 0, T.body, T.bodyL, 1);
                 const ch = (bh * 0.8) / 1.86, e = lift, seat = by + bh * ((1.73 - 1.385 - 0.255) / 1.86 - 0.5), cx = bx + e * bw * (tall ? 0.6 : 0.72), cy = seat - Math.sin(Math.min(1, e) * Math.PI) * bh * 0.2 + e * (by + bh * 0.43 - ch * 0.38 - seat); 
                 gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); unit(0, T.back); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, W, Hh); glass(cx, cy, ch, ch, 0, T.cap, T.capL, 0);
