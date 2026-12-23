@@ -30,6 +30,8 @@ export default function Fleet() {
     const chosen = useRef(false), now = useRef({ order, many }); now.current = { order, many };
     const [size, setSize] = useState({ rows: 5, tall: false, over: 0 });
 
+    const calm = useCalm(); // the page is then as long as the index is, and nothing moves in it
+
     // the field of icons, in pixels: how many stand side by side, how large they are, and how far the index runs past the window on a phone
     const field = (w: number, h: number, tall: boolean, count: number) => {
         const cols = tall ? 4 : Math.max(6, Math.min(10, Math.floor((w - 80) / 122))), side = tall ? 16 : Math.max(40, (w - 1360) / 2 + 40), rows = Math.ceil(LIST.length / cols), top = tall ? 208 : Math.max(190, h * 0.235), room = h - top - 26;
@@ -39,11 +41,11 @@ export default function Fleet() {
         const z = large / icon, step = z === 1 ? py : Math.min(room / Math.ceil(count / n), large * 1.3 + 52), run = Math.ceil(count / n) * step;
         return { cols: n, side, top, px: (w - side * 2) / n, py: step, icon, z, over: tall ? Math.max(0, run + top + 40 - h) : 0 };
     };
-    useEffect(() => { const m = () => { const w = document.documentElement.clientWidth, h = stage.current!.offsetHeight, tall = w < h * 0.8, f = field(w, h, tall, many); setSize({ rows: 0, tall, over: Math.round(f.over) }); }; m(); window.addEventListener("resize", m); return () => window.removeEventListener("resize", m); }, [many]);
+    useEffect(() => { const m = () => { const w = document.documentElement.clientWidth, h = calm ? window.innerHeight : stage.current!.offsetHeight, tall = w < h * 0.8, f = field(w, h, tall, many); setSize({ rows: 0, tall, over: Math.round(f.over) }); }; m(); window.addEventListener("resize", m); return () => window.removeEventListener("resize", m); }, [many, calm]);
 
     const again = useScrub(sec, 2.6, (e, { w, h, tall, t, calm }) => {
         const p = e - 1, dt = before.current ? clamp(t - before.current, 0, 0.05) : 1 / 60; before.current = t;
-        const f = field(w, h, tall, now.current.many), pan = Math.min(f.over, Math.max(0, p - 1.45) * h), high = tall ? Math.min(h * 0.86, (w * 0.80) / 0.479) : h * 1.02, wide = high * 0.479;
+        const f = field(w, h, tall, now.current.many), pan = calm ? 0 : Math.min(f.over, Math.max(0, p - 1.45) * h), high = tall ? Math.min(h * 0.86, (w * 0.80) / 0.479) : h * 1.02, wide = high * 0.479;
         const sink = go(p, 0.42, 1.2), px = w / 2, py = mix(tall ? h * 0.315 : h * 0.37, h * 1.12, sink), tip = go(p, 0.05, 1.0);
         phone.current!.style.width = `${wide.toFixed(1)}px`; phone.current!.style.transform = `translate3d(${(px - wide / 2).toFixed(1)}px,${py.toFixed(1)}px,0) perspective(1600px) rotateX(${(tip * 34).toFixed(2)}deg)`; phone.current!.style.visibility = sink > 0.99 ? "hidden" : "";
         // the word stands large behind the phone, then becomes the title of the index
@@ -63,18 +65,18 @@ export default function Fleet() {
             const sx = left + (gx + 36) * q, sy = topOf + (gy + 36) * q, x = mix(sx, b.x, c) + up * odd(n, 1) * w * (tall ? 0.28 : 0.27), y = mix(sy, b.y - pan, c) - up * h * (0.05 + 0.10 * Math.abs(odd(n, 2))), s = mix((72 * q) / f.icon, b.s, c) * (1 + up * (0.35 + 0.65 * Math.abs(odd(n, 4))));
             const seen = shown ? 1 : clamp((c - 0.03) / 0.10), edge = tall ? clamp((y - (f.icon * b.s) / 2 - f.top + 17) / 17) : 1; /* gone before it reaches the row of kinds */
             el.style.width = el.style.height = `${f.icon}px`; el.style.transform = `translate3d(${(x - f.icon / 2).toFixed(1)}px,${(y - f.icon / 2).toFixed(1)}px,0) rotate(${(up * odd(n, 5) * 26).toFixed(2)}deg) scale(${Math.max(0.001, s).toFixed(4)})`;
-            el.style.opacity = String(Math.min(seen, c > 0.95 ? clamp(b.s * 1.6) * edge : 1)); el.style.visibility = (b.s < 0.05 && at < 0) || y > h + 90 || y < -90 || (c > 0.95 && edge <= 0) ? "hidden" : ""; /* once out of sight it can no longer be pressed through the row of kinds */ el.style.zIndex = up > 0.05 ? String(3 + (n % 5)) : "2";
+            el.style.opacity = String(Math.min(seen, c > 0.95 ? clamp(b.s * 1.6) * edge : 1)); el.style.visibility = (b.s < 0.05 && at < 0) || (!calm && y > h + 90) || y < -90 || (c > 0.95 && edge <= 0) ? "hidden" : ""; /* once out of sight it can no longer be pressed through the row of kinds */ el.style.zIndex = up > 0.05 ? String(3 + (n % 5)) : "2";
         });
         const g = tint.current; g.on += (g.to - g.on) * (calm ? 1 : 1 - Math.exp(-9 * dt)); if (g.i >= 0) { const b = body.current[g.i]; g.x += (b.x - g.x) * (calm || g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); g.y += (b.y - pan - g.y) * (calm || g.on < 0.05 ? 1 : 1 - Math.exp(-14 * dt)); }
         glow.current!.style.opacity = String(g.on * settled); glow.current!.style.transform = `translate3d(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px,0)`;
     });
     const near = (n: number) => { tint.current.i = n; tint.current.to = n < 0 ? 0 : 1; if (n >= 0) glow.current!.style.setProperty("--glow", LIST[n].ground[0]); again(); };
-    const calm = useCalm(), room = useRef<HTMLDivElement>(null); // with less motion nothing flies: what is left is there at once, out of a short fade
+    const room = useRef<HTMLDivElement>(null); // with less motion nothing flies: what is left is there at once, out of a short fade
     useEffect(() => { if (calm && kind !== "all" || calm && chosen.current) room.current!.animate({ opacity: [0, 1] }, { duration: 240, easing: "ease-out" }); chosen.current = kind !== "all"; }, [kind, calm]);
 
     return (
         <section ref={sec} className="fleet" style={{ height: `calc(${size.tall ? 245 : 255}lvh + ${size.over}px)` }} aria-labelledby="work-title">
-            <div ref={stage} className="fleet-stage">
+            <div ref={stage} className="fleet-stage" style={calm && size.over ? { height: `calc(100lvh + ${size.over}px)` } : undefined}>
                 <div ref={glow} aria-hidden className="fleet-glow" />
                 <h1 id="work-title" ref={word} className="fleet-word display">Work</h1>
                 <div ref={phone} aria-hidden className="fleet-phone"><PhoneFront screen="#3f59d8"><Wallpaper /></PhoneFront></div>
