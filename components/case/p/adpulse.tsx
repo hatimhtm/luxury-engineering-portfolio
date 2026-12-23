@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { clamp } from "@/components/world/story";
 import type { Life, Set, Tick } from "../kit";
-import { travel } from "../kit";
+import { sideways, travel } from "../kit";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, step = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 type S = { v: number[]; odd: number };
@@ -60,12 +60,12 @@ function World({ s, tick }: { s: S; tick: Tick }) {
         const go = () => { if (!raf && seen && !dead) raf = requestAnimationFrame(draw); }; wake.current = go; const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { last = 0; go(); } }); io.observe(el);
         // a finger on the page is a heartbeat; on a bar, once they stand there, it moves that bar
         const open = () => Fr.a > 0.88 && Fr.q < 0.02, find = (x: number, y: number) => { if (!open()) return -1; const B = bars(); if (tall) { if (y < B.y0 - 6 || y > B.y1 + 6) return -1; return Math.min(6, Math.max(0, Math.floor((y - B.y0 + B.g / 2) / (B.th + B.g)))); } if (x < B.x0 - 8 || y < 100) return -1; const i = Math.floor((x - B.x0 + B.g / 2) / (B.th + B.g)); return i < 0 || i > 6 ? -1 : i; };
-        let grip = 0; const val = (e: PointerEvent) => { const B = bars(); return tall ? (e.clientX - B.x0) / B.unit : (B.y1 - e.clientY) / B.unit; }, move2 = (i: number, x: number) => put((o) => { const w = [...o.v]; w[i] = Math.round(clamp(x / TOP, 0.4 / TOP, 1) * TOP * 10) / 10; return { v: w, odd: judge(w).odd }; });
-        const down = (e: PointerEvent) => { if (e.button || (e.target as HTMLElement).closest("a,button")) return; const i = find(e.clientX, e.clientY); if (i >= 0) { drag = i; const x = val(e); grip = Math.abs(x - v[i]) < 0.9 ? v[i] - x : 0; if (e.pointerType === "mouse") { e.preventDefault(); stage.setPointerCapture(e.pointerId); if (!grip) move2(i, x); } } else if (Fr.a < 0.3) { beats.push({ x: e.clientX + (tall && e.clientY > Fr.h * 0.5 ? Fr.w * 1.02 : 0), k: 1.5, d: 1 }); } go(); };
-        const move = (e: PointerEvent) => { if (drag >= 0) { move2(drag, val(e) + grip); go(); return; } if (e.pointerType === "mouse") { const i = find(e.clientX, e.clientY); if (i !== near) { near = i; stage.style.cursor = i >= 0 ? "ns-resize" : ""; go(); } } }, up = () => { drag = -1; go(); };
+        let grip = 0, touched = -1; const side = sideways(stage), val = (e: PointerEvent) => { const B = bars(); return tall ? (e.clientX - B.x0) / B.unit : (B.y1 - e.clientY) / B.unit; }, move2 = (i: number, x: number) => put((o) => { const w = [...o.v]; w[i] = Math.round(clamp(x / TOP, 0.4 / TOP, 1) * TOP * 10) / 10; return { v: w, odd: judge(w).odd }; });
+        const down = (e: PointerEvent) => { if (e.button || (e.target as HTMLElement).closest("a,button")) return; const i = find(e.clientX, e.clientY); if (i >= 0 && e.pointerType !== "mouse") { /* it may only be a thumb on its way down the page: see move */ if (e.isPrimary) touched = i; } else if (i >= 0) { drag = i; const x = val(e); grip = Math.abs(x - v[i]) < 0.9 ? v[i] - x : 0; e.preventDefault(); stage.setPointerCapture(e.pointerId); if (!grip) move2(i, x); } else if (Fr.a < 0.3) { beats.push({ x: e.clientX + (tall && e.clientY > Fr.h * 0.5 ? Fr.w * 1.02 : 0), k: 1.5, d: 1 }); } go(); };
+        const move = (e: PointerEvent) => { if (touched >= 0 && e.pointerType !== "mouse") { if (!side.mine() || !open()) return; drag = touched; touched = -1; grip = v[drag] - val(e); } if (drag >= 0) { move2(drag, val(e) + grip); go(); return; } if (e.pointerType === "mouse") { const i = find(e.clientX, e.clientY); if (i !== near) { near = i; stage.style.cursor = i >= 0 ? "ns-resize" : ""; go(); } } }, up = () => { drag = touched = -1; go(); };
         stage.addEventListener("pointerdown", down); stage.addEventListener("pointermove", move); stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
         const was = tick.current; tick.current = (p, a, q, f) => { was?.(p, a, q, f); Object.assign(Fr, { a, q, w: f.w, h: f.h }); go(); };
-        return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); tick.current = was; wake.current = () => {}; stage.style.cursor = ""; stage.removeEventListener("pointerdown", down); stage.removeEventListener("pointermove", move); stage.removeEventListener("pointerup", up); stage.removeEventListener("pointercancel", up); cv.remove(); };
+        return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); tick.current = was; wake.current = () => {}; stage.style.cursor = ""; side.off(); stage.removeEventListener("pointerdown", down); stage.removeEventListener("pointermove", move); stage.removeEventListener("pointerup", up); stage.removeEventListener("pointercancel", up); cv.remove(); };
     }, [tick]);
     return <div ref={room} className="ap-room" />;
 }

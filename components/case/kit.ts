@@ -32,6 +32,15 @@ export function gently(el: HTMLElement, rest = 130) {
     return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); };
 }
 
+/** For a scene that fills the phone: a thumb going up or down, even at a slant or after a rest, always scrolls the page. Only one finger that sets off clearly sideways may drag. Ask `mine()` before anything moves. */
+export function sideways(el: HTMLElement) {
+    let x = 0, y = 0, own: boolean | null = null;
+    const start = (e: TouchEvent) => { x = e.touches[0].clientX; y = e.touches[0].clientY; own = e.touches.length === 1 ? null : false; };
+    const move = (e: TouchEvent) => { if (own === null) { const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (dx < 6 && dy < 6) return; own = e.touches.length === 1 && dx > dy * 1.8; } if (own && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchmove", move, { passive: false });
+    return { mine: () => own === true, off: () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); } };
+}
+
 /** On a short computer window (a laptop, with the browser's own bars) the part to try is made a little smaller, so it stays between the menu and the foot of the window instead of sliding under either. */
 export function fitted(t: HTMLElement | null, tall: boolean) {
     if (!t) return; const H = window.innerHeight, h = t.offsetHeight; t.style.scale = t.style.transformOrigin = "";
