@@ -10,7 +10,7 @@ type S = { i: number };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t, step = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255);
 /** the same person three times, laid over each other by the eyes. The room takes the colour of what she wears */
-const WEAR = [{ pic: "own", name: "Her own", room: ["#985233", "#73351d"], ink: "#fff6ea", on: "#fff3e6", ground: "#7c3b21" }, { pic: "shirt", name: "The shirt dress", room: ["#d3e0ef", "#a9c3e0"], ink: "#24446e", on: "#14243c", ground: "#dfe9f5" }, { pic: "jacket", name: "The jacket", room: ["#eceef1", "#c6ccd4"], ink: "#23272f", on: "#191c22", ground: "#eceef1" }];
+const WEAR = [{ pic: "own", name: "Her own", room: ["#985233", "#73351d"], ink: "#fff6ea", on: "#fff3e6", ground: "#7c3b21" }, { pic: "shirt", name: "The dress", room: ["#d3e0ef", "#a9c3e0"], ink: "#24446e", on: "#14243c", ground: "#dfe9f5" }, { pic: "jacket", name: "The jacket", room: ["#eceef1", "#c6ccd4"], ink: "#23272f", on: "#191c22", ground: "#eceef1" }];
 const ROOM = WEAR.map((w) => w.room.map(rgb)), INK = WEAR.map((w) => rgb(w.ink)), WIDE = 1120, HIGH = 1360;
 const H = "#version 300 es\nprecision highp float;\n";
 const V = `${H}in vec2 p; out vec2 vP; void main(){ vP=vec2(p.x,1.-p.y); gl_Position=vec4(p*2.-1.,0.,1.); }`;

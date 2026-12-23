@@ -37,7 +37,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             M.roll = Math.min(1, M.roll + dt / 0.3); M.flex = Math.max(0, M.flex - dt); M.pop = Math.min(1, M.pop + dt / 0.55); M.big += (M.level - M.big) * (1 - Math.exp(-4.2 * dt)); if (calm || Math.abs(M.level - M.big) < 0.01) M.big = M.level;
 
             if (cut > 0) { // --- the red room
-                c.save(); c.translate(0, -gone); c.fillStyle = RED; c.fillRect(0, 0, w, h); const big = tall ? h * 0.44 : h * 0.62, cx = tall ? w * 0.5 : mix(w * 0.5, w * 0.69, step(0.3, 0.8, a)), fl = tall ? mix(h - 46, h * 0.835, step(0.3, 0.8, a)) : mix(h * 0.945, h * 0.885, step(0.3, 0.8, a));
+                c.save(); c.translate(0, -gone); c.fillStyle = RED; c.fillRect(0, 0, w, h); const big = tall ? h * 0.44 : h * 0.62, cx = tall ? w * 0.5 : mix(w * 0.5, w * 0.69, step(0.3, 0.8, a)), fl = tall ? mix(h - 46, Math.min(h * 0.835, h - 146), step(0.3, 0.8, a)) : mix(h * 0.945, h * 0.885, step(0.3, 0.8, a));
                 shape(COOKIE, cx, tall ? h * 0.52 : h * 0.5, big, t * 0.05 + a * 0.9, DEEP); shape(CLOVER, tall ? w * 0.98 : w * 0.06, h * (tall ? 0.30 : 0.2) - a * 60, tall ? 62 : 120, -t * 0.09 - a, "#d9472a"); shape(SOFT, tall ? w * 0.02 : w * 0.95, h * (tall ? 0.60 : 0.72) - a * 130, tall ? 44 : 90, t * 0.12 + a * 1.4, "#d9472a");
                 c.fillStyle = FLOOR; c.fillRect(0, fl - 2, w, h - fl + 4);
                 const go2 = step(0.3, 0.8, a), k = tall ? mix(0.70, (w - 16) / 498, go2) : mix(h / 760, Math.min(h / 500, (w * 0.62) / 498), go2), px = tall ? mix(w / 2 - 318 * k, 8 - 84 * k, go2) : mix(w / 2 - 318 * k, w - 22 - 582 * k, go2), py = fl - 610 * k + 2;
