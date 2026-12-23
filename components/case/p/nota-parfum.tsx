@@ -3,7 +3,7 @@ import { pacer } from "@/components/world/pacer";
 import { useEffect, useRef } from "react";
 import { clamp } from "@/components/world/story";
 import type { Life, Set, Tick } from "../kit";
-import { travel } from "../kit";
+import { sized, travel } from "../kit";
 import { plain as noGl, sharp } from "../film";
 import { Bottle } from "./nota-flat";
 
@@ -38,7 +38,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
     const room = useRef<HTMLDivElement>(null), now = useRef(s), wake = useRef(() => {}); now.current = s;
     useEffect(() => { wake.current(); }, [s]);
     useEffect(() => {
-        const el = room.current!, page = el.closest<HTMLElement>(".case")!, stage = page.querySelector<HTMLElement>(".case-stage")!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, tall = matchMedia("(max-width: 959.98px)").matches, cv = document.createElement("canvas"); cv.className = "np-air"; el.appendChild(cv);
+        const el = room.current!, page = el.closest<HTMLElement>(".case")!, stage = page.querySelector<HTMLElement>(".case-stage")!, lead = page.querySelector<HTMLElement>(".case-lead")!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, tall = matchMedia("(max-width: 959.98px)").matches, cv = document.createElement("canvas"); cv.className = "np-air"; el.appendChild(cv);
         const G = cv.getContext("webgl2", { antialias: false, alpha: true }); const pl = noGl(cv, G), flat = pl && new Bottle(), gl = pl ? pl.gl : G!; if (pl && flat) flat.c = pl.c;
         const prog = (v: string, f: string) => { const p = gl.createProgram()!; for (const [k, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) { const x = gl.createShader(k)!; gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); const u: Record<string, WebGLUniformLocation> = {}; for (let i = 0; i < (gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0); i++) { const n = gl.getActiveUniform(p, i)!.name; u[n] = gl.getUniformLocation(p, n)!; } return { p, u }; };
         const Air = prog(QV, AIR_F), Sp = prog(SP_V, SP_F), Gl = prog(SP_V, GL_F); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -68,7 +68,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             const bh = tall ? mix(h * 0.53, h * 0.43, k) : mix(Math.min(h * 0.6, w * 0.42), Math.min(h * 0.72, w * 0.46), k), bw = (bh * 1080) / 1500, sway = calm ? 0 : Math.sin(t * 0.7) * 0.004 * h, rise = -((1 - inn) ** 3), bx = tall ? w * (0.5 - 0.075 * lift * k) : mix(w * 0.5, w * 0.715, k), by = (tall ? mix(h * 0.645, h * 0.385, k) : mix(h * 0.7, h * 0.60, k)) - rise * h * 0.22 + sway - gone * 1.02;
             const show = all ? step(0, 0.7, inn) : 0; { const z = page.style, px = (v: number) => `${v.toFixed(1)}px`; z.setProperty("--bx", px(bx - bw * 0.36)); z.setProperty("--by", px(by + gone * 1.02 - sway - bh * 0.56)); z.setProperty("--bw", px(bw * 0.72)); z.setProperty("--bh", px(bh * 1.02)); }
             gl.useProgram(Sp.p); gl.uniform2f(Sp.u.uRes, w, h); gl.uniform1i(Sp.u.uT, 0); unit(0, T.name);
-            if (all) { const nw = fs * 0.98 * nameW, ny = (tall ? h * (h < 760 ? 0.345 : 0.318) : h * 0.385) - k * h * (tall ? 0.16 : 0.1), out = 1 - step(0.3, 0.6, a); if (out > 0) sprite(w / 2 + (tall ? 0 : k * w * 0.05), ny, nw, fs * 0.98, 0, [0, 0, 1, 1], 1, show * out, 0, [0.16, 0.075, 0.03]); }
+            if (all) { const nw = fs * 0.98 * nameW, y0 = h * (h < 760 ? 0.345 : 0.318), /* on a short phone the name starts under the intro line */ ny = (tall ? Math.max(y0, sized(lead).top + sized(lead).high + 12 + fs * 0.345) : h * 0.385) - k * h * (tall ? 0.16 : 0.1), out = 1 - step(0.3, 0.6, a); if (out > 0) sprite(w / 2 + (tall ? 0 : k * w * 0.05), ny, nw, fs * 0.98, 0, [0, 0, 1, 1], 1, show * out, 0, [0.16, 0.075, 0.03]); }
             unit(0, T.notes); const bit = (b: (typeof BITS)[number], i: number) => {
                 const part = b.n >> 1, p = P[part], burst = step(0.05, 1.5, spray + (puffs ? 0 : 9)); if (p < 0.01) return; const front = b.z > 0, X = tall ? b.px : b.x, Y = tall ? b.py : b.y; let cx = w * (0.5 + X), cy = h * (0.5 + Y);
                 if (!tall) { if (X < -0.2) { cx = mix(cx, w * 0.5, k); cy = mix(cy, -h * 0.22, k); } else cx += k * w * (X > 0.3 ? 0.03 : 0.215); } else cy -= k * h * (front ? 0.325 : 0.27); if (front && X > 0.3) cy -= lift * k * h * (tall ? 0.2 : 0.33); /* room for the cap, once it is off */

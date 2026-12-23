@@ -176,6 +176,7 @@
 .dark-in, [data-theme="dark"] .dark-out { display: none; }
 [data-theme="dark"] .dark-in { display: block; }
 .is-still .on-films { text-shadow: 0 2px 30px rgb(0 0 0 / 0.6); }
+@media (max-aspect-ratio: 4/5) { .is-still .on-tubig { color: #fff; font-weight: 600; } .is-still .on-tubig::before { content: ""; position: absolute; z-index: -1; inset: -4rem -1.25rem -1.5rem; background: linear-gradient(rgb(6 74 138 / 0), rgb(6 74 138 / 0.94) 3.8rem); } }
 .is-still .world-lines { visibility: visible; } @media (min-aspect-ratio: 4/5) { .is-still .world-lines:not(.on-films) { top: 58%; } }
 
 /* The end of every page (components/site/SiteFooter). */
