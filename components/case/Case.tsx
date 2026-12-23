@@ -13,7 +13,7 @@ import { over } from "@/components/world/over";
 import { clamp } from "@/components/world/story";
 import { useScrub, type Frame } from "@/components/world/useScrub";
 import { iconAt } from "@/components/work4/Fleet";
-import { fitted, measured, type Life } from "./kit";
+import { fitted, knobs, measured, type Life } from "./kit";
 
 const v = (o: Record<string, string | number>) => o as CSSProperties;
 /** words that light up one after the other as they rise through the window */
@@ -28,6 +28,7 @@ export default function Case<S>({ text, next, life }: { text: Text; next: Text; 
     const nn = nameOf(next.title ?? n.name), near = nearOf(n.id);
     const ink = text.ink ?? a.ink, nink = next.ink ?? n.ink, bar = (i: string) => (i === "light" ? "dark" as const : "light" as const);
     useEffect(() => { calm.current = matchMedia("(prefers-reduced-motion: reduce)").matches; return () => over("case", ""); }, []);
+    useEffect(() => knobs(root.current!), []);
     useEffect(() => {
         const el = root.current!, tray = el.querySelector<HTMLElement>(".case-try"), find = () => { fitted(tray, window.innerWidth < 960); const y = window.scrollY; floor.current = parseFloat(getComputedStyle(el).getPropertyValue("--floor")) || 1; box.current = { H: el.offsetHeight, st: stage.current!.offsetHeight, top: el.offsetTop, sheet: sheet.current!.offsetHeight }; measured(el, box.current.H - box.current.st); marks.current = Array.from(el.querySelectorAll<HTMLElement>("[data-k]")).map((m) => { const r = m.getBoundingClientRect(); return { el: m, top: r.top + y, tall: r.height, was: "" }; }); };
         find(); const ro = new ResizeObserver(find); ro.observe(el); if (tray) ro.observe(tray); window.addEventListener("resize", find); document.fonts?.ready.then(find); /* a picture that arrives late moves its caption without changing the size of the page */ el.addEventListener("load", find, true); return () => { ro.disconnect(); window.removeEventListener("resize", find); el.removeEventListener("load", find, true); };

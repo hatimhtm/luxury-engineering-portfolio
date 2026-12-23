@@ -27,7 +27,7 @@ export const sized = (el: HTMLElement): Size => {
 export function gently(el: HTMLElement, rest = 130) {
     let x = 0, y = 0, t = 0, mine: boolean | null = null;
     const start = (e: TouchEvent) => { x = e.touches[0].clientX; y = e.touches[0].clientY; t = e.timeStamp; mine = null; };
-    const move = (e: TouchEvent) => { if (mine === null) { const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (dx + dy < 3) return; mine = e.timeStamp - t > rest || dx > dy * 0.6; } if (mine && e.cancelable) e.preventDefault(); };
+    const move = (e: TouchEvent) => { if (mine === null) { const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (dx + dy < 3) return; mine = e.timeStamp - t > rest || dx > dy; } if (mine && e.cancelable) e.preventDefault(); };
     el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchmove", move, { passive: false });
     return () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); };
 }
@@ -39,6 +39,16 @@ export function sideways(el: HTMLElement) {
     const move = (e: TouchEvent) => { if (own === null) { const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (dx < 6 && dy < 6) return; own = e.touches.length === 1 && dx > dy * 1.8; } if (own && e.cancelable) e.preventDefault(); };
     el.addEventListener("touchstart", start, { passive: true }); el.addEventListener("touchmove", move, { passive: false });
     return { mine: () => own === true, off: () => { el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move); } };
+}
+
+/** On a phone a slider answers only to a finger that lands on its knob and goes sideways: a thumb that scrolls across the bar changes nothing. While the page scrolls the slider sleeps; it wakes when the finger lifts. */
+export function knobs(page: HTMLElement) {
+    let bar: HTMLInputElement | null = null, x = 0, y = 0, was = "", sure = false;
+    const sleep = (i: HTMLInputElement) => { i.disabled = true; bar = null; const wake = (e: TouchEvent) => { if (e.touches.length) return; i.disabled = false; removeEventListener("touchend", wake); removeEventListener("touchcancel", wake); }; addEventListener("touchend", wake); addEventListener("touchcancel", wake); };
+    const start = (e: TouchEvent) => { const i = e.target as HTMLInputElement; bar = null; if (i.type !== "range" || i.disabled) return; x = e.touches[0].clientX; y = e.touches[0].clientY; sure = false; was = i.value; const r = i.getBoundingClientRect(), k = Math.min(r.height, 64), at = r.left + k / 2 + ((+i.value - +i.min) / (+i.max - +i.min)) * (r.width - k); if (Math.abs(x - at) > k / 2 + 14) sleep(i); else bar = i; };
+    const move = (e: TouchEvent) => { if (!bar || sure) return; const dx = Math.abs(e.touches[0].clientX - x), dy = Math.abs(e.touches[0].clientY - y); if (dx + dy < 3) return; sure = true; if (dy <= dx) return; const i = bar; sleep(i); if (i.value !== was) { /* the browser had already moved it: put it back */ Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(i, was); i.dispatchEvent(new Event("input", { bubbles: true })); } };
+    page.addEventListener("touchstart", start, { capture: true, passive: true }); page.addEventListener("touchmove", move, { capture: true, passive: true });
+    return () => { page.removeEventListener("touchstart", start, true); page.removeEventListener("touchmove", move, true); };
 }
 
 /** On a short computer window (a laptop, with the browser's own bars) the part to try is made a little smaller, so it stays between the menu and the foot of the window instead of sliding under either. */
