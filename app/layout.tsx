@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./world.css";
+import "./work.css";
+import "./case.css";
 import ThemeProvider from "@/components/ui/ThemeProvider";
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter from "@/components/site/SiteFooter";
+import PageTurn from "@/components/motion/PageTurn";
 import { themeScript } from "@/lib/theme-script";
+import { og } from "@/lib/meta";
 import { SITE_URL } from "@/lib/site";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/react";
@@ -37,10 +42,9 @@ export const metadata: Metadata = {
     keywords: ["iOS developer", "SwiftUI", "Kotlin", "Next.js", "product engineer", "freelance", "Hatim El Hassak"],
     authors: [{ name: "Hatim El Hassak", url: SITE_URL }],
     creator: "Hatim El Hassak",
-    alternates: { canonical: "/" },
     icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/favicon-32.png", sizes: "32x32", type: "image/png" }] },
-    openGraph: { type: "website", url: SITE_URL, siteName: "Hatim El Hassak", title: TITLE, description: DESCRIPTION },
-    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+    openGraph: { type: "website", url: SITE_URL, siteName: "Hatim El Hassak", title: TITLE, description: DESCRIPTION, images: [{ ...og("home"), alt: TITLE }] },
+    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [og("home").url] },
     robots: { index: true, follow: true },
 };
 
@@ -61,6 +65,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                     <main>{children}</main>
                     <SiteFooter />
                 </ThemeProvider>
+                <PageTurn />
                 <SpeedInsights />
                 <Analytics />
             </body>

@@ -8,6 +8,11 @@ const nextConfig = {
         deviceSizes: [640, 750, 828, 1080, 1200, 1600, 1920, 2560, 3200],
         minimumCacheTTL: 31536000,
     },
+    // projects taken off the site on 22 Dec 2026: an old link still lands somewhere useful
+    async redirects() {
+        const shop = { echoscribe: "echoscribe", fortress: "fortress", "strata-triage": "strata", strata: "strata", "rudratek-dashboard": "rudratek", rudratek: "rudratek", lessonforge: "lessonforge", scriptdeck: "scriptdeck", "cgs-language-services": "cgslanguage", cgslanguage: "cgslanguage", "together-tasks": "together", together: "together" };
+        return [...Object.entries(shop).map(([slug, id]) => ({ source: `/work/${slug}`, destination: `/work/workshop#${id}`, permanent: false })), ...["infinitecs", "nabil-portfolio", "virtual-tryon-poc"].map((slug) => ({ source: `/work/${slug}`, destination: "/work", permanent: false }))];
+    },
     async headers() {
         return [
             {

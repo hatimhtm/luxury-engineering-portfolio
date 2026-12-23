@@ -10,7 +10,7 @@
   --stone: 235 234 230;     /* the stone of the 3D renders */
   --ink: 20 21 26;
   --ink2: 72 74 82;
-  --ink3: 116 118 126;
+  --ink3: 106 108 116;
   --accent: 46 79 214;      /* cobalt, the only accent on the site */
   --onaccent: 255 255 255;
   --hairline: rgb(29 30 33 / 0.10);
@@ -46,6 +46,8 @@ html {
   background: rgb(var(--page));
   -webkit-text-size-adjust: 100%;
 }
+/* a finger that slides sideways never drags the whole page with it */
+@media (pointer: coarse) { html, body { overscroll-behavior-x: none; } }
 
 body {
   background: rgb(var(--page));
@@ -188,6 +190,7 @@ body {
   font-weight: 600;
   text-underline-offset: 0.2em;
 }
+@media (pointer: coarse) { .link { display: inline-block; padding-block: 0.65rem; margin-block: -0.65rem; } } /* room for a thumb */
 .link:hover {
   text-decoration: underline;
 }
@@ -210,18 +213,18 @@ body {
      a longer one when the words have risen over their feet */
   .hero-fade { height: calc(56px + (110vw - var(--copy)) * 0.7); }
 }
-/* The lens where the backdrop can't be bent: the picture under it, enlarged, behind the same rim of light. */
-.loupe {
+/* The same on a tablet held upright. */
+@media (min-width: 768px) and (max-width: 959.98px) and (min-height: 480.02px), (min-width: 960px) and (max-width: 1099.98px) and (orientation: portrait) {
+  .hero-copy { padding-top: calc(min(80vw, 58svh) - 24px); }
+  .hero-fade { height: 120px; }
+}
+/* The glass lens over the front page's set: the set draws the glass itself, this adds its shadow and the thin line of its edge. */
+.lens {
   border-radius: 999px;
-  background-color: rgb(var(--page));
-  background-repeat: no-repeat;
   box-shadow:
-    inset 0 1px 0.5px rgb(255 255 255 / 0.9),
-    inset 0 0 0 0.5px rgb(255 255 255 / 0.5),
-    inset 0 0 22px rgb(255 255 255 / 0.3),
-    inset 0 -12px 26px -8px rgb(16 22 44 / 0.2),
-    0 14px 34px -12px rgb(16 22 44 / 0.45),
-    0 2px 6px rgb(16 22 44 / 0.08);
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.55),
+    0 18px 36px -14px rgb(16 22 44 / 0.42),
+    0 3px 8px rgb(16 22 44 / 0.10);
 }
 
 /* Darkens the left of the night hero so the headline keeps its contrast. */
@@ -257,6 +260,7 @@ body {
 .btn {
   display: inline-flex;
   align-items: center;
+  min-height: 3.1rem;
   gap: 0.75rem;
   border-radius: 999px;
   padding: 0.5rem 0.5rem 0.5rem 1.35rem;
@@ -278,6 +282,7 @@ body {
 .btn:hover .dot { transform: translate(2px, -1px) scale(1.06); }
 .btn-accent { background: rgb(var(--accent)); color: rgb(var(--onaccent)); box-shadow: 0 10px 26px -8px rgb(var(--accent) / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.25); }
 .btn-accent .dot { background: rgb(255 255 255 / 0.18); }
+.btn:not(:has(.dot)) { padding-inline: 1.4rem; }
 .btn-ink { background: rgb(var(--ink)); color: rgb(var(--page)); }
 .btn-ink .dot { background: rgb(255 255 255 / 0.14); }
 
@@ -317,6 +322,8 @@ body {
 .marquee { animation: marquee 38s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
 
+p { text-wrap: pretty; } /* no single word left alone on a last line */
+
 /* Outlined display words in the marquee */
 .outline-text { color: transparent; -webkit-text-stroke: 1.5px rgb(var(--ink) / 0.55); }
 
@@ -344,6 +351,65 @@ body {
   .min-h-screen-s { min-height: 100vh; min-height: 100svh; }
 }
 
+/* The top of every page plays with the first paint, in plain CSS: the title rises word by word, the rest follows it. */
+@keyframes rise-word { from { transform: translateY(105%) rotate(4deg); } }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--rise, 22px)); } }
+.rise-word { display: inline-block; animation: rise-word 0.85s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.rise { animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+[data-lead="flown"] { animation: none !important; } /* the picture that travelled here from the page before (components/motion/PageTurn) */
+
+/* a card that leans towards the pointer (components/motion/Tilt) */
+.tilt { height: 100%; transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (hover: none), (prefers-reduced-motion: reduce) { .tilt { transform: none; } }
+
+/* Turning a page: the old one gives way to the new one in place, and a pressed picture travels to where it now stands. */
+::view-transition { background: rgb(var(--page)); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-timing-function: ease-out; animation-fill-mode: both; }
+::view-transition-old(root) { animation-duration: 0.13s; }
+::view-transition-new(root) { animation-duration: 0.26s; animation-delay: 0.09s; } /* the old title is gone before the new one stands */
+[data-turn] .site-bar { view-transition-name: bar; } /* the bar stands still while the page under it turns; named only then, a name switches off its frost */
+::view-transition-group(bar), ::view-transition-group(picks) { z-index: 2; animation: none; }
+::view-transition-old(bar), ::view-transition-old(picks) { display: none; }
+::view-transition-new(bar), ::view-transition-new(picks) { animation: none; mix-blend-mode: normal; }
+[data-turn="list"]::view-transition-old(root), [data-turn="menu"]::view-transition-old(root) { display: none; }
+[data-turn="menu"]::view-transition-new(root) { animation: none; }
+/* the menu's bands part and the page is behind them; the pressed one, already in its colour, clears away */
+[data-turn="menu"][data-turned] .bands { display: none; }
+::view-transition-old(band-0) { --go: var(--b0); --off: var(--f0); } ::view-transition-old(band-1) { --go: var(--b1); --off: var(--f1); } ::view-transition-old(band-2) { --go: var(--b2); --off: var(--f2); } ::view-transition-old(band-3) { --go: var(--b3); --off: var(--f3); } ::view-transition-old(band-4) { --go: var(--b4); --off: var(--f4); } ::view-transition-old(band-5) { --go: var(--b5); --off: var(--f5); } ::view-transition-old(band-6) { --go: var(--b6); --off: var(--f6); }
+[data-turn="menu"]::view-transition-old(*) { animation: band-go 0.56s cubic-bezier(0.5, 0, 0.1, 1) both; } [data-turn="menu"]::view-transition-old(root), [data-turn="menu"]::view-transition-old(bar) { animation: none; display: none; }
+@keyframes band-go { to { transform: translateY(var(--go)); opacity: var(--off); } }
+[data-turn="list"]::view-transition-new(root) { animation: none; }
+/* a page comes up as a sheet and the old one sinks behind it */
+[data-turn="page"]::view-transition, [data-turn="icon"]::view-transition, [data-turn="close"]::view-transition { background: #0c0d12; }
+[data-turn="page"]::view-transition-old(root) { animation: turn-sink 0.62s cubic-bezier(0.32, 0.72, 0, 1) both; }
+[data-turn="page"]::view-transition-new(root) { animation: turn-sheet 0.62s cubic-bezier(0.32, 0.72, 0, 1) both, turn-corners 0.62s cubic-bezier(0.77, 0, 0.175, 1) both; }
+@keyframes turn-sink { to { transform: scale(0.93); opacity: 0.42; } }
+@keyframes turn-sheet { from { transform: translateY(100%); } }
+@keyframes turn-corners { from { clip-path: inset(0 round 2.8rem 2.8rem 0 0); } to { clip-path: inset(0 round 0 0 0 0); } }
+/* a project opens out of its icon (the numbers are set by components/motion/PageTurn) */
+[data-turn="icon"]::view-transition-old(root) { animation: turn-near 0.66s cubic-bezier(0.32, 0.72, 0, 1) both; }
+[data-turn="icon"]::view-transition-new(root) { transform-origin: 0 0; animation: turn-open 0.66s cubic-bezier(0.32, 0.72, 0, 1) both, turn-cut 0.66s cubic-bezier(0.32, 0.72, 0, 1) both; }
+[data-turn="icon"]::view-transition-group(icon) { z-index: 1; animation: none; }
+[data-turn="icon"]::view-transition-old(icon) { transform-origin: 0 0; animation: turn-icon 0.66s cubic-bezier(0.32, 0.72, 0, 1) both, turn-off 0.24s ease 0.05s both; }
+@keyframes turn-near { to { transform: scale(1.09); opacity: 0.35; } }
+@keyframes turn-open { from { transform: var(--turn-from); } to { transform: translate(0, 0) scale(1); } }
+@keyframes turn-cut { from { clip-path: var(--turn-cut); } to { clip-path: inset(0px 0px 0px 0px round 0px); } }
+@keyframes turn-icon { to { transform: var(--turn-icon); } }
+@keyframes turn-off { to { opacity: 0; } }
+/* and closes like an app: it gets small and falls away, with the next page already standing behind it */
+[data-turn="close"]::view-transition-old(root) { z-index: 1; position: relative; animation: turn-shut 0.6s cubic-bezier(0.5, 0, 0.2, 1) both, turn-small 0.6s cubic-bezier(0.5, 0, 0.2, 1) both; }
+[data-turn="close"]::view-transition-new(root) { animation: turn-back 0.6s cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes turn-shut { 70% { opacity: 1; } to { transform: translateY(46vh) scale(0.1); opacity: 0; } }
+@keyframes turn-small { from { clip-path: inset(0 round 0); } to { clip-path: inset(0 max(0px, calc(50vw - 50vh)) max(0px, calc(100vh - 100vw)) max(0px, calc(50vw - 50vh)) round 22vmin); } }
+@keyframes turn-back { from { transform: scale(1.07); opacity: 0.4; } }
+/* the projects that stay when the Work filter changes slide to their new place */
+::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: cover; object-position: 50% 0; }
+::view-transition-group(name), ::view-transition-group(device) { animation-duration: 0.58s; } ::view-transition-old(name), ::view-transition-new(name), ::view-transition-old(device), ::view-transition-new(device) { animation-duration: 0.22s; object-fit: fill; }
+::view-transition-group(picture) { animation-duration: 0.58s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-image-pair(picture) { overflow: clip; border-radius: 28px; }
+::view-transition-old(picture), ::view-transition-new(picture) { width: 100%; height: 100%; object-fit: cover; animation-duration: 0.36s; }
+
 /* Long-form reading (case studies) */
 .prose-body p {
   margin: 0 0 1.1em;
@@ -354,8 +420,119 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
+
+/* The Films stage (components/reel/stage). The still is cut wider than any screen that shows it; its size and place
+   follow the same numbers as the camera in engine.ts, so the live stage takes over without a jump. */
+.stage-hero {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+  height: clamp(50vw, 100svh, 80vw);
+  background: rgb(var(--stone));
+}
+.stage-still {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(105cqw, 210cqh);
+  aspect-ratio: 54 / 42;
+  transform: translate(-50%, -50%);
+}
+.stage-screen {
+  position: absolute;
+  left: 23.4%;
+  top: 29.2%;
+  width: 13.7%;
+  height: 32%;
+}
+/* the end of the page: the set at night, under the words. The still's empty wall runs up behind them, and its tallest thing (the
+   screen, 22.2vw down the wide still, 60.5vw down the tall one) starts just below the buttons at any width. */
+.end-scene { position: relative; overflow: hidden; background: #14161b; }
+.end-set { position: relative; margin-top: calc(clamp(28px, 3vw, 48px) - 22.2vw); aspect-ratio: 54 / 32.8; }
+.end-set::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42%;
+  background: linear-gradient(to bottom, #14161b 8%, rgb(20 22 27 / 0.75) 45%, transparent);
+}
+@media (max-width: 767px) { .end-set { margin-top: calc(30px - 60.5vw); aspect-ratio: 21 / 35; } }
+
+/* a prop on the set: its button, and the film's name that rises beside it under a pointer or the keyboard */
+/* a small 3D set (components/set) */
+.set { position: relative; overflow: hidden; background: rgb(var(--sunken, var(--page))); }
+.stage-prop { position: absolute; }
+.stage-name {
+  position: absolute;
+  left: 50%;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgb(var(--ink));
+  background: rgb(var(--raised) / 0.96);
+  box-shadow: 0 1px 2px rgb(20 21 26 / 0.08), 0 10px 26px -10px rgb(20 21 26 / 0.35);
+  opacity: 0;
+  translate: -50% 6px;
+  pointer-events: none;
+  transition: opacity 0.18s ease, translate 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.stage-prop :is(button, a):focus-visible .stage-name { opacity: 1; translate: -50% 0; }
+@media (hover: hover) and (pointer: fine) { .stage-prop :is(button, a):hover .stage-name { opacity: 1; translate: -50% 0; } }
+.stage-fade {
+  position: absolute;
+  inset: auto 0 0;
+  height: 24%;
+  background: rgb(var(--page));
+  -webkit-mask-image: linear-gradient(to top, #000 4%, rgb(0 0 0 / 0.72) 34%, rgb(0 0 0 / 0.25) 68%, transparent);
+  mask-image: linear-gradient(to top, #000 4%, rgb(0 0 0 / 0.72) 34%, rgb(0 0 0 / 0.25) 68%, transparent);
+  transition: background-color 0.6s ease;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  .stage-hero { height: clamp(125vw, 100svh, 230vw); }
+  .stage-still {
+    width: min(127.4cqw, 76cqh);
+    aspect-ratio: 21 / 44;
+    transform: translate(-50%, calc(-50% - clamp(5.5cqh, 24.3cqh - 30cqw, 10.5cqh)));
+  }
+  .stage-screen { left: 50.4%; top: 29.4%; width: 31.1%; height: 26.8%; }
+}
+@media (max-aspect-ratio: 4/5) and (max-width: 599.98px) {
+  .stage-hero { height: clamp(170vw, 100svh, 230vw); }
+  .stage-still { width: min(127.4cqw, 64cqh); transform: translate(-50%, calc(-50% - 9.5cqh)); }
+}
+@media (min-width: 960px) and (min-height: 481px) { .stage-hero > div:last-child { padding-bottom: max(0px, 50vw - 100svh); } } /* on a low window the set is taller than the screen: its words stay on it */
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) { .stage-hero { height: 66vw; } } /* a phone held sideways: the words go under the set */
+.film-chip {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 1.05rem;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(var(--ink));
+  background: rgb(var(--raised) / 0.92);
+  box-shadow: 0 1px 2px rgb(20 21 26 / 0.06), 0 6px 18px -8px rgb(20 21 26 / 0.18);
+  transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+}
+@media (max-width: 480px) { .film-chip { padding: 0 0.8rem; } }
+.film-chip:active { transform: scale(0.97); }
+@media (hover: hover) { .film-chip:hover { background: rgb(var(--ink)); color: rgb(var(--page)); } }
+
+/* the phone's menu: six bands, each the colour of its page */
+.bands { position: fixed; inset: 0; z-index: -10; display: flex; flex-direction: column; overflow: hidden; background: transparent; } @media (min-width: 1024px) { .bands { display: none; } }
+.bands > div { position: relative; flex: 1 1 0; } .bands > div:first-child { flex: 1 1 82px; } .bands a[data-band] { position: relative; display: flex; align-items: center; gap: 0.9rem; height: 100%; padding: 0 1.25rem; overflow: hidden; color: #14161f; -webkit-tap-highlight-color: transparent; } .bands > div:first-child a { padding-top: 82px; } .bands a.is-stack { color: #fff9ef; }
+.bands a span { position: relative; font-size: min(2.9rem, 7.6svh); line-height: 1; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .bands a:active span { transform: translateX(8px); } .bands a small { position: absolute; left: calc(1.25rem + 2px); bottom: 9px; font-size: 16px; font-weight: 600; } .bands a[aria-current] span { margin-top: -20px; }
+.bands a i { position: absolute; right: 0; bottom: 0; top: 0; width: 176px; background-size: cover; background-position: 50% 0; } .bands a.is-reel i { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); } .bands a.is-work i { -webkit-mask-image: linear-gradient(90deg, transparent, #000 13%); mask-image: linear-gradient(90deg, transparent, #000 13%); } .bands > div:first-child a i { top: 82px; }
+.bands > .bands-call { flex: 0 0 calc(62px + env(safe-area-inset-bottom)); } .bands .bands-call a { justify-content: center; gap: 0.5rem; padding-bottom: env(safe-area-inset-bottom); background: #2b4be0; color: #fff; font-size: 20px; font-weight: 700; } @media (max-height: 520px) { .bands a i { display: none; } }

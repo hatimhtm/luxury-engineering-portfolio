@@ -1,96 +1,60 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { meta, og } from "@/lib/meta";
 import { ArrowUpRight } from "@phosphor-icons/react/ssr";
-import SplitReveal from "@/components/motion/SplitReveal";
 import Reveal from "@/components/v2/Reveal";
-import FilmPlayer from "@/components/reel/FilmPlayer";
-import FilmRail from "@/components/reel/FilmRail";
-import { LAUNCH_FILMS, SHORT_FILMS } from "@/lib/films";
-import { MEDIA } from "@/lib/media.generated";
+import SplitReveal from "@/components/motion/SplitReveal";
+import Band from "@/components/reel/Band";
+import EndScene from "@/components/reel/EndScene";
+import OneShot from "@/components/reel/OneShot";
+import "../films.css";
+import Panels from "@/components/reel/Panels";
+import StageHero from "@/components/reel/stage/StageHero";
+import Theater from "@/components/reel/Theater";
+import { DOCUMENTARY, EXPLAINERS, LAUNCHES, SHOPS, STORIES } from "@/lib/films";
 import { BOOK_CALL, EMAIL } from "@/lib/site";
 
-export const metadata: Metadata = {
-    title: "Video work",
-    description: "Showreel, films for shops, a documentary and launch films edited, animated and scored by Hatim El Hassak.",
-    openGraph: { images: [{ url: "/work/reel-poster.jpg", width: 1600, height: 900 }] },
-};
+export const metadata = meta("Films", "3D films by Hatim El Hassak: true stories rebuilt in Blender, explainers, launch films and films for shops.", "/reel", og("films"));
 
-/** A wide film in the site's tray, with a line under it. */
-function Wide({ slug, label, seconds, poster }: { slug: string; label: string; seconds: number; poster?: string }) {
+
+/** The kinds of film on the page, in order: the links at the top and the headings below come from here. */
+const KINDS = [
+    { id: "stories", name: "True stories", line: "Crimes nobody filmed, rebuilt in 3D for YouTube Shorts." },
+    { id: "documentary", name: "Documentary", line: "Thirty-three minutes on one escape, almost minute by minute." },
+    { id: "explained", name: "Explainers", line: "For the idea that takes too long to say." },
+    { id: "launch", name: "Launch films", line: "For apps, from the first screen to the download." },
+    { id: "shops", name: "For shops", line: "Twenty seconds each, made from the shop's own photos, with its name and number. These two are samples." },
+] as const;
+
+export default function FilmsPage() {
     return (
-        <div className="tray">
-            <div className="plate">
-                {/* a film that has a cut for upright phones shows that one below 768 px */}
-                {MEDIA[slug]?.tall && <FilmPlayer tall shape="aspect-[4/5]" className="md:hidden" src={MEDIA[slug].tall!} poster={MEDIA[slug].tallPoster ?? ""} label={label} seconds={seconds} />}
-                <FilmPlayer className={MEDIA[slug]?.tall ? "hidden md:block" : ""} src={`/work/${slug}.mp4`} phoneSrc={MEDIA[slug]?.trailerPhone} poster={poster ?? `/work/${slug}-poster.jpg`} label={label} seconds={seconds} />
-            </div>
-        </div>
-    );
-}
-
-export default function ReelPage() {
-    return (
-        <div className="pb-24 pt-28 md:pt-40">
-            <header className="mx-auto max-w-[1280px] px-5 md:px-10">
-                <SplitReveal as="h1" text="Video work" className="display text-[3.6rem] text-ink md:text-[8rem]" />
-                <Reveal delay={0.3}>
-                    <p className="mt-2 max-w-2xl text-[18px] leading-relaxed text-ink2 md:text-[19px]">
-                        Short films for shops and brands, launch films and a documentary. I cut, animate, caption and mix them myself.
+        <Theater>
+            <h1 className="sr-only">Films by Hatim El Hassak</h1>
+            <StageHero films={STORIES}>
+                <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-5 pb-5 md:px-10 md:pb-9 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+                    <p className="max-w-[33rem] text-[17.5px] leading-snug text-ink [text-wrap:balance] md:text-[20px] md:leading-relaxed">
+                        I make films in 3D. Everything on this set is from one: press it to watch.
                     </p>
-                </Reveal>
-            </header>
-
-            <FilmRail
-                title="Films for brands"
-                intro="Twenty seconds, vertical, for Reels, TikTok and WhatsApp status. Built from the shop's own photos, with its name, logo and number."
-                films={SHORT_FILMS}
-            />
-
-            <section className="mx-auto mt-20 grid max-w-[1280px] gap-7 px-5 md:mt-28 md:grid-cols-12 md:gap-8 md:px-10">
-                <div className="md:col-span-4">
-                    <h2 className="display text-[2.2rem] leading-[1.05] text-ink md:text-[3rem]">Showreel</h2>
-                    <p className="mt-3 text-[17px] leading-relaxed text-ink2 md:mt-4">Thirty-four seconds of app films, 3D and motion design. Sound on.</p>
+                    <nav aria-label="Kinds of film" className="flex flex-wrap gap-1.5 md:gap-2 lg:flex-nowrap">
+                        {KINDS.map((k) => <a key={k.id} href={`#${k.id}`} className="film-chip">{k.name}</a>)}
+                    </nav>
                 </div>
-                <Reveal className="md:col-span-8">
-                    <Wide slug="reel" label="the showreel" seconds={34} />
-                </Reveal>
-            </section>
+            </StageHero>
 
-            <section className="mx-auto mt-20 max-w-[1280px] px-5 md:mt-28 md:px-10">
-                <h2 className="display text-[2.2rem] leading-[1.05] text-ink md:text-[3rem]">Launch films</h2>
-                <div className="mt-7 grid gap-8 md:mt-8 md:grid-cols-2">
-                    {LAUNCH_FILMS.map((f) => (
-                        <Reveal key={f.slug}>
-                            <Wide slug={f.slug} label={`the ${f.name} launch film`} seconds={f.seconds} />
-                            <p className="mt-4 px-1.5 text-[16px] leading-relaxed text-ink2">
-                                {f.href ? <Link href={f.href} className="link font-semibold text-ink">{f.name}</Link> : <span className="font-semibold text-ink">{f.name}</span>}. {f.note}
-                            </p>
-                        </Reveal>
-                    ))}
-                </div>
-            </section>
+            <Band {...KINDS[0]} ground="#14161f"><Panels films={STORIES} tall label="True stories in 3D" /></Band>
+            <Band {...KINDS[1]} ground="#10131c"><OneShot film={DOCUMENTARY} /><div className="band-after"><p>{DOCUMENTARY.note}</p><a href={DOCUMENTARY.href} target="_blank" rel="noopener noreferrer" className="panel-link">{DOCUMENTARY.hrefLabel} <ArrowUpRight size={18} weight="bold" aria-hidden /></a></div></Band>
+            <Band {...KINDS[2]} ground="#c4dbe8" light><Panels films={EXPLAINERS} label="Explainers" /></Band>
+            <Band {...KINDS[3]} ground="#e9e3c9" light><Panels films={LAUNCHES} label="Launch films" /></Band>
+            <Band {...KINDS[4]} ground="#2c3560" beside><Panels films={SHOPS} tall label="Films for shops" /></Band>
 
-            <section className="mx-auto mt-20 grid max-w-[1280px] gap-7 px-5 md:mt-28 md:grid-cols-12 md:gap-8 md:px-10">
-                <div className="md:col-span-4">
-                    <h2 className="display text-[2.2rem] leading-[1.05] text-ink md:text-[3rem]">Documentary</h2>
-                    <p className="mt-3 text-[17px] leading-relaxed text-ink2 md:mt-4">
-                        From The Long Minute, a true-crime series I write, edit and animate: the 1962 Alcatraz escape, told almost minute by minute, with a tide model of where the raft could have drifted.
-                    </p>
-                </div>
-                <Reveal className="md:col-span-8">
-                    <Wide slug="alcatraz-excerpt" poster="/work/alcatraz-poster.jpg" label="The Long Minute, an excerpt from the Alcatraz episode" seconds={30} />
-                </Reveal>
-            </section>
-
-            <section className="mx-auto mt-20 max-w-[1280px] px-5 md:mt-28 md:px-10">
-                <div className="tray flex flex-col items-start gap-5 !p-6 md:flex-row md:items-center md:justify-between md:!p-8">
-                    <p className="text-[19px] leading-relaxed text-ink2">Have a shop, an app or a channel? Send me your photos or footage and I&apos;ll tell you what I&apos;d make.</p>
-                    <div className="flex flex-wrap gap-3">
+            <EndScene>
+                <SplitReveal id="end-title" text="Have something to show?" className="display text-[clamp(2.3rem,11vw,2.7rem)] leading-[1.05] text-white md:text-[clamp(3.6rem,6vw,5.2rem)]" />
+                <Reveal delay={0.15}>
+                    <p className="mt-4 max-w-[36rem] text-[18px] leading-relaxed text-white/75 md:text-[20px]">A story, a product or an idea that is hard to explain. Tell me what it is and I&apos;ll tell you how I&apos;d film it.</p>
+                    <div className="mt-7 flex flex-wrap gap-3">
                         <a href={`mailto:${EMAIL}`} className="btn btn-accent">Email me <span className="dot"><ArrowUpRight size={15} weight="bold" /></span></a>
-                        <a href={BOOK_CALL} target="_blank" rel="noopener noreferrer" className="btn btn-ink">Book a call <span className="dot"><ArrowUpRight size={15} weight="bold" /></span></a>
+                        <a href={BOOK_CALL} target="_blank" rel="noopener noreferrer" className="btn bg-white text-[#14151a]">Book a call <span className="dot bg-black/10"><ArrowUpRight size={15} weight="bold" /></span></a>
                     </div>
-                </div>
-            </section>
-        </div>
+                </Reveal>
+            </EndScene>
+        </Theater>
     );
 }

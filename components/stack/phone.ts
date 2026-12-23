@@ -1,0 +1,54 @@
+import { circle, gear, hex, mul, pose, prism, rounded, Solids, type Cam, type M4, type Solid } from "@/components/world/solids";
+import { clamp, mix } from "@/components/world/story";
+
+/** One phone in six layers. Each layer has something on it that works: icons, features, a field that thinks, stores, servers, parcels on a belt. */
+type C3 = [number, number, number];
+export const TONES = ["#ffc53d", "#ff9674", "#c6b4ff", "#7fdcae", "#222b66", "#9fd3ff"], DARK = "#14161f";
+const Q = Math.PI / 2, WHITE = hex("#fbfaf6"), EDGE = hex("#e4e1d8"), BLACK = hex("#1b1c21"), GRID = 24;
+export const ORDER = ["estelle", "gopilates", "tubig", "sunz", "gymbro", "vivi", "relay", "fader", "deck", "eli", "pause", "viralos", "cloneos", "hopehr", "hopeledger", "kinetic", "adpulse", "tryit", "lumi", "leadsniper", "freelane", "maisonbrume", "headtrack", "click2minimize"];
+export function build(s: Solids) {
+    s.add("shell", prism(rounded(1.437, 3, 0.265, 12), 0.165, 0.028, rounded(1.4, 2.963, 0.247, 12))); s.add("plate", prism(rounded(1.43, 2.99, 0.262, 12), 0.03, 0.01)); s.add("glass", prism(rounded(1.392, 2.955, 0.243, 12), 0.03, 0.008)); s.add("card", prism(rounded(1.372, 2.935, 0.235, 12), 0.026, 0.009));
+    s.add("icon", prism(rounded(0.232, 0.232, 0.054, 6), 0.028, 0.006)); s.add("chip", prism(rounded(0.54, 0.74, 0.1, 7), 0.12, 0.02)); s.add("cube", prism(rounded(0.196, 0.196, 0.034, 4), 1, 0.012)); s.add("disc", prism(circle(0.29, 44), 0.1, 0.022)); s.add("blade", prism(rounded(1.13, 0.36, 0.05, 5), 0.2, 0.016)); s.add("led", prism(rounded(0.05, 0.05, 0.02, 3), 0.02, 0.004)); s.add("box", prism(rounded(0.52, 0.44, 0.014, 3), 0.34, 0.008)); s.add("belt", prism(rounded(0.74, 2.6, 0.06, 5), 0.04, 0.012)); s.add("bump", prism(rounded(1.3, 0.62, 0.2, 9), 0.06, 0.02)); s.add("lens", prism(circle(0.15, 36), 0.05, 0.014)); const [a, b] = gear(0.135, 7, 0.062, 0.03); s.add("fan", prism(a, 0.03, 0.004, b));
+}
+const lerp3 = (a: C3, b: C3, t: number): C3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+/** `a` is the layer being read (0 to 5, and between), `o` how far the phone is open, `f` how much one layer is singled out, `tip` 1 standing and 0 lying */
+export type Look = { a: number; o: number; f: number; tip: number; t: number; small: boolean };
+export const heightOf = (i: number, l: Look) => { const shut = [0.066, 0.036, 0.012, -0.012, -0.036, 0][i], even = (2.5 - i) * (l.small ? 0.68 : 0.44), r = l.a - i, one = r > 0 ? r * 0.3 + 2.1 * smooth(clamp(r)) : l.small ? r * 0.085 - 0.13 * smooth(clamp(-r)) : r * 0.3 - 0.16 * smooth(clamp(-r)); return mix(shut, mix(even, one, l.f), l.o); };
+export const smooth = (x: number) => x * x * (3 - 2 * x);
+export function solids(l: Look): { list: Solid[]; at: M4[] } {
+    const G = pose(0, 0, 0, l.tip * Q, 0, 0), list: Solid[] = [], at: M4[] = [], t = l.t, o = l.o;
+    for (let i = 0; i < 6; i++) {
+        const on = smooth(clamp(1 - Math.abs(l.a - i) * 1.4)) * l.f * o, away = l.a - i > 1.2 && l.f > 0.9; const L = mul(G, pose(0, heightOf(i, l), 0, on * 0.09, 0, 0)); at.push(L); if (away) continue;
+        const lay = (g: string, x: number, y: number, z: number, c: C3, k: Partial<Solid> = {}, sx = 1, sy = 1, sz = 1, turn = 0) => list.push({ g, m: mul(L, pose(x, y, z, -Q, turn, 0, [sx, sy, sz])), c, ...k });
+        const up = Math.max(0.02, smooth(clamp(o * 1.25 - 0.2)) * (l.small ? 1 - l.f * smooth(clamp((i - l.a) * 1.6)) : 1)), base = i === 0 || i === 5 ? 0 : 0.013;
+        if (i === 0) { lay("glass", 0, 0, 0, BLACK, { tex: 3, glow: 1, gloss: 0.9 }); for (let n = 0; n < GRID; n++) { const cx = n % 4, cy = (n / 4) | 0, w = clamp(on * 2.1 - (cx + cy) * 0.11), lift = smooth(w) * (0.16 + 0.05 * Math.sin(t * 1.7 + cx * 1.1 + cy * 0.8)); lay("icon", (cx - 1.5) * 0.306, 0.02 + lift, -0.83 + cy * 0.322, WHITE, { tex: 2, uv: spot(n), glow: mix(1, 0.35, on), gloss: 0.35, cast: lift > 0.02 }, 1, 1, 0.5 + 0.5 * clamp(lift * 9)); } }
+        if (i > 0 && i < 5) lay("card", 0, 0, 0, WHITE, { side: EDGE, gloss: 0.3, tex: i === 1 ? 4 : undefined });
+        if (i === 1) for (let n = 0; n < 6; n++) { const cx = n % 2, cy = (n / 2) | 0, pr = on * Math.max(0, Math.sin(t * 1.5 - n * 1.05)) ** 6, h = 0.12 * up; lay("chip", (cx - 0.5) * 0.64, base + h / 2 - pr * 0.05, (cy - 1) * 0.88, hex(["#ff4b2e", "#ffc53d", "#2b4be0", "#0c9a6a", "#7a3bd1", "#14161f"][n]), { tex: 5, uv: [cx / 2, 1 - (cy + 1) / 3, 0.5, 1 / 3], glow: 0.12, gloss: 0.6 }, 1, 1, up); }
+        if (i === 2) for (let n = 0; n < 60; n++) { const cx = n % 5, cy = (n / 5) | 0, d = Math.hypot(cx - 2 + Math.sin(t * 0.6) * 1.4, (cy - 5.5) * 0.8 + Math.cos(t * 0.45) * 3), w = 0.5 + 0.5 * Math.sin(d * 1.25 - t * 2.6), h = (0.05 + 0.32 * w * w * mix(0.35, 1, on)) * up; lay("cube", (cx - 2) * 0.238, base + h / 2, (cy - 5.5) * 0.236, lerp3(hex("#d9ccff"), hex("#5a2be0"), w * w), { gloss: 0.55 }, 1, 1, h); }
+        if (i === 3) for (let n = 0; n < 6; n++) { const cx = n % 2, cy = (n / 2) | 0; for (let k = 0; k < 3; k++) { const ph = (t * 0.42 + n * 0.37) % 1, drop = k === 2 && on > 0.2 ? (ph < 0.22 ? Math.pow(1 - ph / 0.22, 2) * 0.55 * on : 0) : 0; lay("disc", (cx - 0.5) * 0.66, base + (0.05 + k * 0.118) * up + drop, (cy - 1) * 0.86, hex(["#0a6f4c", "#0f9a68", "#37c98f"][k]), { gloss: 0.65 }, 1, 1, up); } }
+        if (i === 4) for (let n = 0; n < 6; n++) { const z = (n - 2.5) * 0.43; lay("blade", 0, base + 0.1 * up, z, hex("#39415f"), { gloss: 0.7, side: hex("#2b3150") }, 1, 1, up); lay("fan", 0.38, base + 0.206 * up, z, hex("#aeb7dc"), { gloss: 0.6 }, 1, 1, up); const m = list[list.length - 1]; m.m = mul(L, mul(pose(0.38, base + 0.212 * up, z, -Q), pose(0, 0, 0, 0, 0, t * (3 + n * 0.4)))); for (let k = 0; k < 5; k++) { const lit = Math.sin(t * (2.2 + k * 0.7) + n * 2.1 + k * 1.7) > -0.15; lay("led", -0.46 + k * 0.1, base + 0.208 * up, z, lit ? hex(k === 4 ? "#ffc53d" : "#59f0a7") : hex("#55608c"), { tex: lit ? 6 + (k === 4 ? 1 : 0) : undefined, glow: 1, cast: false }); } }
+        if (i === 5) { lay("shell", 0, 0, 0, BLACK, { gloss: 0.55 }); lay("plate", 0, -0.075, 0, hex("#26272d"), { gloss: 0.35 }); lay("bump", 0, -0.115, -1.13, hex("#222329"), { gloss: 0.5 }); if (o > 0.02) { lay("belt", 0, -0.04 + 0.04 * up, 0, hex("#4a4d59"), { gloss: 0.3 }); for (let k = 0; k < 4; k++) { const u = (t * 0.13 + k / 4) % 1, z = 1.32 - u * 2.64, q = smooth(clamp(u / 0.1)) * smooth(clamp((1 - u) / 0.1)) * up; if (q > 0.02) lay("box", 0, 0.02 + 0.17 * q, z, hex("#d9a566"), { tex: 8, gloss: 0.05 }, q, q, q); } } }
+    }
+    return { list, at };
+}
+let PLACE: number[] = [];
+export const places = (ids: string[]) => { PLACE = ids.map((i) => i.length ? ALL.indexOf(i) : 0); }; let ALL: string[] = [];
+export const atlas = (all: string[]) => { ALL = all; places(ORDER); };
+const spot = (n: number): [number, number, number, number] => { const i = Math.max(0, PLACE[n] ?? 0), rows = 7; return [(i % 8) / 8, 1 - (((i / 8) | 0) + 1) / rows, 1 / 8, 1 / rows]; };
+
+const page = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!] as const; };
+/** the lit screen, without its icons: they are solid and stand on it */
+export function screen(lit: number, family: string) { const [c, x] = page(696, 1478); x.fillStyle = "#08090c"; x.fillRect(0, 0, 696, 1478); x.beginPath(); x.roundRect(22, 22, 652, 1434, 104); x.clip(); const g = x.createLinearGradient(0, 0, 500, 1478); g.addColorStop(0, "#3454ff"); g.addColorStop(0.45, "#7f8dff"); g.addColorStop(0.75, "#ffb59a"); g.addColorStop(1, "#ffd76e"); x.globalAlpha = lit; x.fillStyle = g; x.fillRect(0, 0, 696, 1478); x.globalAlpha = 1; x.fillStyle = "#000"; x.beginPath(); x.roundRect(248, 50, 200, 58, 29); x.fill(); x.fillStyle = "#fff"; x.font = `600 34px ${family}`; x.textBaseline = "middle"; x.textAlign = "center"; x.fillText("9:41", 140, 80); x.textAlign = "left"; x.beginPath(); x.roundRect(540, 68, 54, 25, 8); x.fill(); x.fillStyle = "rgba(255,255,255,.6)"; x.beginPath(); x.roundRect(597, 75, 5, 11, 2); x.fill(); x.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(322 + i * 26, 1300, 6, 0, 7); x.globalAlpha = i ? 0.5 : 1; x.fill(); } x.globalAlpha = 1; x.beginPath(); x.roundRect(238, 1424, 220, 9, 5); x.fill(); return c; }
+/** lines printed between the features */
+export function board() { const [c, x] = page(686, 1468); x.strokeStyle = "#c9c4b6"; x.lineWidth = 6; x.lineCap = "round"; for (const y of [294, 734, 1174]) { x.beginPath(); x.moveTo(183, y); x.lineTo(503, y); x.stroke(); } for (const X of [183, 503]) for (const k of [-24, 0, 24]) { x.beginPath(); x.moveTo(X + k, 294); x.lineTo(X + k, 1174); x.stroke(); } return c; }
+/** pictures on the six features: health, sun, price, widget, sound, touch */
+export function feats() { const [c, x] = page(512, 1056); x.fillStyle = "#fff"; x.strokeStyle = "#fff"; x.lineWidth = 15; x.lineCap = x.lineJoin = "round"; const at = (i: number, f: () => void) => { x.save(); x.translate((i % 2) * 256 + 128, ((i / 2) | 0) * 352 + 176); f(); x.restore(); };
+    at(0, () => { x.beginPath(); x.moveTo(0, 62); x.bezierCurveTo(-96, 0, -78, -72, -36, -66); x.bezierCurveTo(-14, -64, 0, -44, 0, -34); x.bezierCurveTo(0, -44, 14, -64, 36, -66); x.bezierCurveTo(78, -72, 96, 0, 0, 62); x.fill(); });
+    at(1, () => { x.fillStyle = x.strokeStyle = "#14161f"; x.beginPath(); x.arc(0, 0, 33, 0, 7); x.fill(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283; x.beginPath(); x.moveTo(Math.cos(a) * 54, Math.sin(a) * 54); x.lineTo(Math.cos(a) * 74, Math.sin(a) * 74); x.stroke(); } });
+    at(2, () => { x.rotate(-0.35); x.beginPath(); x.moveTo(-70, 0); x.lineTo(-26, -44); x.lineTo(66, -44); x.lineTo(66, 44); x.lineTo(-26, 44); x.closePath(); x.moveTo(-22, 0); x.arc(-32, 0, 11, 0, 7, true); x.fill("evenodd"); });
+    at(3, () => { for (const [a, b, w, h] of [[-62, -62, 56, 56], [6, -62, 56, 56], [-62, 6, 124, 56]]) { x.beginPath(); x.roundRect(a, b, w, h, 15); x.fill(); } });
+    at(4, () => { [28, 62, 96, 50, 78, 34].forEach((h, i) => { x.beginPath(); x.moveTo(-65 + i * 26, -h / 2); x.lineTo(-65 + i * 26, h / 2); x.stroke(); }); });
+    at(5, () => { x.beginPath(); x.arc(0, 0, 24, 0, 7); x.fill(); x.lineWidth = 11; for (const r of [46, 70]) { x.globalAlpha = r > 50 ? 0.55 : 0.85; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); } }); return c; }
+export function dot(col: string) { const [c, x] = page(8, 8); x.fillStyle = col; x.fillRect(0, 0, 8, 8); return c; }
+export function lid(family: string) { const [c, x] = page(416, 352); x.fillStyle = "#ecd2a4"; x.fillRect(0, 146, 416, 60); x.fillStyle = "#fffdf6"; x.beginPath(); x.roundRect(232, 40, 146, 92, 8); x.fill(); x.fillStyle = "#14161f"; x.font = `700 46px ${family}`; x.textAlign = "center"; x.fillText("1.0", 305, 102); return c; }
+export type { Cam };

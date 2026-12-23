@@ -1,0 +1,31 @@
+"use client";
+
+import { useEffect, useRef, type RefObject } from "react";
+import { clamp } from "./story";
+
+export type Frame = { w: number; h: number; tall: boolean; t: number };
+
+/**
+ * Drives a scene by the scroll. The number it gives is how many windows of scrolling have passed since the scene's top edge came in at the
+ * bottom of the window: 0 there, 1 when that edge reaches the top. It follows the page closely, as the first scene does. With less motion the
+ * scene is laid out once, as it stands at `rest`; a scene that must keep its place in the page (`follow`) still goes with the scroll, without any glide.
+ */
+export function useScrub(ref: RefObject<HTMLElement>, rest: number, draw: (e: number, f: Frame) => void, follow = false) {
+    const fn = useRef(draw); fn.current = draw;
+    useEffect(() => {
+        const el = ref.current; if (!el) return;
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, coarse = window.matchMedia("(pointer: coarse)").matches;
+        let raf = 0, e = -1, last = 0, seen = false, top = 0, end = 1; const f: Frame = { w: 1, h: 1, tall: false, t: 0 };
+        const measure = () => { f.w = document.documentElement.clientWidth; f.h = parseFloat(getComputedStyle(probe).height) || window.innerHeight; f.tall = f.w < f.h * 0.8; top = el.getBoundingClientRect().top + window.scrollY; end = el.offsetHeight / f.h + 1; if (calm) fn.current(follow ? at() : rest, f); };
+        const at = () => clamp((window.scrollY + f.h - top) / f.h, 0, end), step = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; fn.current(at(), f); }); };
+        const probe = document.createElement("i"); probe.style.cssText = "position:fixed;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:100vh"; if (CSS.supports("height", "100lvh")) probe.style.height = "100lvh"; document.body.appendChild(probe);
+        const frame = (now: number) => {
+            raf = 0; if (!seen) return; raf = requestAnimationFrame(frame);
+            const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60, want = clamp((window.scrollY + f.h - top) / f.h, 0, end); last = now; f.t = now / 1000;
+            const next = e < 0 || Math.abs(want - e) < 0.0004 ? want : e + (want - e) * (1 - Math.exp(-(coarse ? 20 : 12) * dt)); e = next; fn.current(e, f);
+        };
+        measure(); const ro = new ResizeObserver(measure); ro.observe(document.body); ro.observe(el);
+        const io = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (!seen && e >= 0) fn.current(clamp((window.scrollY + f.h - top) / f.h, 0, end), f); if (seen && !raf && !calm) { last = 0; e = -1; raf = requestAnimationFrame(frame); } }, { rootMargin: "25% 0px" }); io.observe(el); if (calm && follow) window.addEventListener("scroll", step, { passive: true });
+        return () => { window.removeEventListener("scroll", step); cancelAnimationFrame(raf); seen = false; ro.disconnect(); io.disconnect(); probe.remove(); };
+    }, [ref, rest]);
+}

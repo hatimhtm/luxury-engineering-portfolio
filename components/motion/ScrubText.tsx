@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { useCalm } from "@/components/motion/useCalm";
 
 function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
     const opacity = useTransform(progress, range, [0.14, 1]);
@@ -16,7 +17,7 @@ function Word({ word, progress, range }: { word: string; progress: MotionValue<n
 /** A paragraph that lights up one word at a time as you scroll through it. */
 export default function ScrubText({ text, className = "" }: { text: string; className?: string }) {
     const ref = useRef<HTMLParagraphElement>(null);
-    const reduce = useReducedMotion();
+    const reduce = useCalm();
     const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 45%"] });
     const words = text.split(" ");
     if (reduce) return <p className={className}>{text}</p>;

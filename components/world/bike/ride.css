@@ -1,0 +1,109 @@
+/* Vivi: the scooter brings its own ground and takes it along. The colours are the scooter's own; the figures are in the app's own type. */
+@font-face { font-family: "Vivi Sans"; src: url("/world/ride/vivi-sans.woff2") format("woff2"); font-weight: 200 600; font-display: swap; }
+.ride { --hold: 3.4; --u: min(100vw, 160vh); --cap: 2.4rem; --sand: #efe6da; position: relative; z-index: 2; height: calc((var(--hold) + 1) * 100vh); margin-bottom: -100vh; background: none; }
+/* it comes up over the wall as a sheet of its own ground, round at the top; the next part comes up over it the same way, in paper */
+.ride::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: var(--cap); border-radius: var(--cap) var(--cap) 0 0; background: var(--sand); box-shadow: 0 -6px 44px rgb(70 48 20 / 0.17); clip-path: inset(-90px 0 0 0); pointer-events: none; }
+.ride-end { position: absolute; left: 0; right: 0; bottom: -2px; /* past the part-pixel edge, and cut inside its own shadow, or a line shows */ height: calc(100vh + var(--cap) + 2px); border-radius: var(--cap) var(--cap) 0 0; background: rgb(var(--page)); box-shadow: 0 -6px 44px rgb(70 48 20 / 0.17); clip-path: inset(-90px 0 1px 0); }
+.ride + * { position: relative; z-index: 3; }
+.ride-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--sand); isolation: isolate; }
+@media (min-width: 960px) { .ride { --cap: 3.2rem; } }
+@supports (height: 100lvh) { .ride { height: calc((var(--hold) + 1) * 100lvh); margin-bottom: -100lvh; } .ride-stage { height: 100lvh; } .ride-end { height: calc(100lvh + var(--cap) + 2px); } }
+.ride-ground, .ride-bed { position: absolute; inset: 0; }
+.ride-ground { background: radial-gradient(75% 34% at 36% 34%, rgb(255 250 240 / 0.5), rgb(255 250 240 / 0)), linear-gradient(180deg, var(--sand) 0%, #e8dccd 48%, #d8c9b6 100%); }
+.ride-name { position: absolute; left: calc(50vw - 0.4486 * var(--u)); top: max(5.4rem, 8.6vh); font-size: calc(0.335 * var(--u)); line-height: 0.86; letter-spacing: -0.035em; color: #7d0c20; white-space: nowrap; user-select: none; }
+.ride-name span { display: inline-block; clip-path: inset(0 -0.1em); vertical-align: top; } .ride-name i { display: inline-block; font-style: normal; } .ride-name span:nth-child(2) { margin-left: var(--kern, 0em); }
+.ride-bed { pointer-events: none; }
+.ride-bed canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ride-bed img { position: absolute; max-width: none; }
+.ride-words { position: absolute; left: calc(50vw - 0.4444 * var(--u)); top: 55.5vh; width: calc(0.2 * var(--u)); color: #4d3a32; font-size: clamp(16px, 0.0132 * var(--u), 28px); line-height: 1.5; }
+.ride-ask { position: absolute; left: calc(50vw - 0.4444 * var(--u)); bottom: 6vh; width: clamp(13.6rem, 0.2 * var(--u), 26rem); }
+.ride-far { margin-bottom: 0.7rem; font-size: clamp(16px, 0.0118 * var(--u), 26px); color: #5b4a41; }
+.ride-far b { margin-right: 0.06em; font-size: clamp(3rem, 0.039 * var(--u), 5.6rem); line-height: 1; font-weight: 250; letter-spacing: -0.03em; font-feature-settings: "tnum"; color: #111114; transition: color 0.3s; }
+.ride-far b[data-two] { color: #5a43cf; }
+.ride-phone { position: absolute; --p: calc(0.214 * var(--u)); right: calc(50vw - 0.45 * var(--u)); top: calc(50vh - var(--p) * 0.985); width: var(--p); transform-origin: 50% 120%; will-change: transform; filter: drop-shadow(18px 34px 34px rgb(70 45 28 / 0.32)) drop-shadow(4px 8px 9px rgb(70 45 28 / 0.22)); }
+.ride-panel { display: none; }
+.ride-grip { position: absolute; touch-action: pan-y; cursor: grab; border-radius: 2rem; -webkit-tap-highlight-color: transparent; }
+.ride-grip:active { cursor: grabbing; }
+.ride-grip:focus-visible { outline: 2px solid #7d0c20; outline-offset: 4px; }
+.ride-hint { position: absolute; display: flex; align-items: center; gap: 0.5rem; translate: -50% 0; font-size: clamp(15px, 0.0105 * var(--u), 22px); font-weight: 500; color: #6b564a; white-space: nowrap; pointer-events: none; transition: opacity 0.35s ease; }
+.ride-hint[data-on="no"] { opacity: 0; }
+
+/* the app's own pieces */
+.vv, .vv-type { font-family: "Vivi Sans", system-ui, sans-serif; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+.vv { position: relative; width: 402px; height: 874px; background: #fff; color: #111114; }
+.vv-status { position: absolute; left: 0; right: 0; top: 21px; display: flex; justify-content: space-between; padding: 0 33px 0 51px; font-size: 17px; line-height: 22px; font-weight: 600; }
+.vv-signs { display: flex; align-items: center; gap: 7px; }
+.vv-top { position: absolute; left: 18px; right: 20px; top: 62px; height: 56px; display: flex; align-items: center; gap: 8px; }
+.vv-back { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #f3f3f5; }
+.vv-top .vv-switch { flex: 1; }
+.vv-switch { position: relative; display: flex; height: 48px; padding: 4px; border-radius: 24px; background: #e8e8ec; }
+.vv-switch > i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.14); transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1), background-color 0.25s; }
+.vv-switch[data-two] > i { transform: translateX(100%); background: #e4defa; }
+.vv-side { position: relative; flex: 1; border-radius: 20px; font-size: 14px; font-weight: 600; color: #5e5e66; transition: color 0.25s, transform 0.15s; }
+.vv-side:active { transform: scale(0.96); }
+.vv-side[aria-checked="true"] { color: #111114; }
+.vv-switch[data-two] .vv-side[aria-checked="true"] { color: #5a43cf; }
+.vv-side:focus-visible { outline: 2px solid #111114; outline-offset: 1px; }
+.vv-speed { position: absolute; left: 0; right: 0; top: 166px; height: 121px; text-align: center; }
+.vv-speed b { position: absolute; left: 0; right: 0; top: 87px; font-size: 120px; line-height: 0; font-weight: 200; letter-spacing: -0.045em; font-feature-settings: "tnum"; translate: 0 -43px; }
+.vv-speed span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 15px; line-height: 21px; color: #5e5e66; }
+.vv-row { display: flex; align-items: baseline; justify-content: space-between; }
+.vv > .vv-row { position: absolute; left: 20px; right: 20px; top: 304px; }
+.vv-pc { display: flex; align-items: baseline; }
+.vv-pc i { font-style: normal; font-size: 30px; line-height: 36px; font-weight: 300; color: #5e5e66; }
+.vv-pc i:first-child { margin-right: 6px; color: #6e6e76; }
+.vv-pc b { font-size: 72px; line-height: 76px; font-weight: 200; letter-spacing: -0.03em; font-feature-settings: "tnum"; }
+.vv-left { font-size: 15px; line-height: 21px; color: #5e5e66; }
+.vv-left b { font-size: 34px; line-height: 40px; font-weight: 300; letter-spacing: -0.02em; font-feature-settings: "tnum"; color: #111114; transition: color 0.3s; }
+.vv-left[data-two] b { color: #6c55e0; }
+.vv-bar { position: relative; height: 9px; border-radius: 5px; background: #e8e8ec; overflow: hidden; }
+.vv > .vv-bar { position: absolute; left: 20px; right: 20px; top: 395px; }
+.vv-bar i { position: absolute; inset: 0; border-radius: 5px; background: #16a05a; }
+.vv-stats { display: flex; }
+.vv > .vv-stats { position: absolute; left: 20px; right: 20px; top: 428px; }
+.vv-stat { position: relative; flex: 1; text-align: center; }
+.vv-stat + .vv-stat::before { content: ""; position: absolute; left: 0; top: 10px; width: 1px; height: 24px; background: #e8e8ec; }
+.vv-stat b { display: block; font-size: 20px; line-height: 26px; font-weight: 400; font-feature-settings: "tnum"; }
+.vv-stat span { display: block; font-size: 12px; line-height: 16px; font-weight: 500; color: #5e5e66; }
+.vv-map { position: absolute; left: 20px; right: 20px; top: 484px; height: 240px; border-radius: 24px; overflow: hidden; background: #ececef; }
+.vv-map svg { display: block; }
+.vv-park { fill: #d9ead7; } .vv-water { fill: #cfe3f4; } .vv-lane { fill: none; stroke: #fff; stroke-width: 11; } .vv-road { fill: none; stroke: #fff; stroke-width: 21; } .vv-way { fill: none; stroke: none; }
+.vv-here { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px; border-radius: 50%; background: rgb(255 255 255 / 0.85); color: #0a6cff; }
+.vv-stop { position: absolute; left: 20px; right: 20px; top: 736px; height: 84px; display: flex; align-items: center; justify-content: center; gap: 16px; }
+.vv-disc { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; border: 4px solid #e8e8ec; }
+.vv-disc i { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: #e8e8ec; }
+.vv-stop b { display: block; font-size: 21px; line-height: 27px; font-weight: 600; letter-spacing: -0.01em; }
+.vv-stop em { display: block; font-style: normal; font-size: 13px; line-height: 18px; color: #5e5e66; }
+.vv-home { position: absolute; left: 50%; bottom: 8px; width: 139px; height: 5px; margin-left: -69.5px; border-radius: 3px; background: #111114; }
+.ride-ask .vv-switch, .ride-panel .vv-switch { height: clamp(52px, 0.039 * var(--u), 80px); border-radius: 40px; background: rgb(96 68 48 / 0.14); }
+.ride-ask .vv-switch > i, .ride-panel .vv-switch > i { border-radius: 40px; }
+.ride-ask .vv-side, .ride-panel .vv-side { border-radius: 40px; white-space: nowrap; font-size: clamp(14px, 0.0111 * var(--u), 24px); color: #5b4a41; }
+
+/* a phone, and every window taller than wide: the visitor's own screen is the app */
+@media (max-aspect-ratio: 4/5) {
+
+  .ride-phone, .ride-ask { display: none; }
+  .ride-name { left: 0; right: 0; top: 6.1rem; text-align: center; font-size: min(51vw, 30svh); }
+  .ride-words { left: 1.25rem; right: 1.25rem; width: auto; max-width: 34rem; top: auto; bottom: calc(100lvh - 100svh + 2.6rem); font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+  .ride-panel { display: block; position: absolute; left: 1.25rem; right: 1.25rem; bottom: calc(100lvh - 100svh + 1.5rem); max-width: 34rem; margin-inline: auto; color: #111114; }
+  .ride-panel .vv-left { font-size: 17px; } .ride-panel .vv-left b { font-size: 44px; line-height: 48px; font-weight: 250; }
+  .ride-panel .vv-pc i { color: #5b4a41; } .ride-panel .vv-left, .ride-panel .vv-stat span { color: #5b4a41; }
+  .ride-panel .vv-switch { height: 56px; } .ride-panel .vv-side { font-size: 17px; }
+  .ride-panel .vv-bar { margin-top: 0.4rem; background: rgb(96 68 48 / 0.16); }
+  .ride-panel .vv-stats { margin: 1rem 0 1.1rem; } .ride-panel .vv-stat b { font-size: 22px; } .ride-panel .vv-stat span { font-size: 14px; line-height: 18px; } .ride-panel .vv-stat + .vv-stat::before { background: rgb(96 68 48 / 0.2); }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 720px) { .ride-name { font-size: min(44vw, 24svh); top: 5rem; } .ride-panel .vv-pc b { font-size: 60px; line-height: 62px; } .ride-panel .vv-stats { margin: 0.7rem 0 0.8rem; } }
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  .ride-name { font-size: 44vw; } .ride-words, .ride-panel { max-width: 42rem; margin-inline: auto; bottom: calc(100lvh - 100svh + 3rem); } .ride-words { font-size: 25px; } .ride-hint { font-size: 19px; }
+  .ride-panel .vv-pc b { font-size: 108px; line-height: 104px; } .ride-panel .vv-pc i { font-size: 44px; } .ride-panel .vv-left { font-size: 24px; } .ride-panel .vv-left b { font-size: 68px; line-height: 72px; }
+  .ride-panel .vv-bar { height: 12px; border-radius: 6px; } .ride-panel .vv-stats { margin: 1.6rem 0; } .ride-panel .vv-stat b { font-size: 32px; line-height: 38px; } .ride-panel .vv-stat span { font-size: 18px; line-height: 24px; } .ride-panel .vv-switch { height: 72px; } .ride-panel .vv-side { font-size: 21px; }
+}
+/* a phone on its side */
+@media (min-aspect-ratio: 4/5) and (max-height: 520px) { .ride-name { left: 5vw; top: 4.6rem; font-size: 52vh; } .ride-words { left: 5.4vw; top: 68vh; width: 25vw; font-size: 14px; line-height: 1.36; } .ride-ask { display: none; } .ride-phone { --p: 37vh; right: 6vw; top: 20.5vh; } }
+
+/* the still version */
+.ride.is-still { height: auto; margin-bottom: 0; }
+.is-still .ride-stage { position: relative; }
+.is-still .ride-grip, .is-still .ride-hint, .is-still .ride-end { display: none; }
+@media (max-aspect-ratio: 4/5) { .is-still .ride-stage { height: calc(100lvh + 9.5rem); } .is-still .ride-panel { bottom: calc(100lvh - 100svh + 11rem); } .is-still .ride-words { bottom: 2.4rem; } }
+@media (prefers-reduced-motion: reduce) { .ride::before { display: none; } }
