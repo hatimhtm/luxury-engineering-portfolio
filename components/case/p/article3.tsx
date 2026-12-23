@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { clamp } from "@/components/world/story";
 import type { Life, Set, Tick } from "../kit";
 import { travel } from "../kit";
+import { blind, stand, type Fit } from "../film";
 import { BOOK_F, BOOK_V, HIDE_F, QUAD_V, WAX_F, WAX_V, bend, program, type Prog } from "./article3-gl";
 import LAW from "./article3-law.json";
 
@@ -17,7 +18,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
     useEffect(() => { wake.current(); }, [s]);
     useEffect(() => {
         const el = room.current!, page = el.closest<HTMLElement>(".case")!, stage = page.querySelector<HTMLElement>(".case-stage")!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, tall = matchMedia("(max-width: 959.98px)").matches, cv = document.createElement("canvas"); cv.className = "ar-air"; el.prepend(cv);
-        const G = cv.getContext("webgl2", { antialias: true, alpha: false }); if (!G) { page.classList.add("is-flat"); return () => { page.classList.remove("is-flat"); cv.remove(); }; } const gl = G;
+        const G = cv.getContext("webgl2", { antialias: true, alpha: false }); if (!G || blind(G)) { const opening = (W: number, H: number, z: number): Partial<Fit> => { const much = step(0.74, 0.94, z), top = step(0.1, 0.6, z), k = Math.max(W / 390, H / 844), s = Math.min(k, (H - 118 - 10 - 98) / 372) * (1 - top) + k * top; /* the name keeps clear of the bar above it and the words below it */ return much > 0 ? { top: 0, read: { from: 316, at: 318, much, edge: [352, 374] } } : { box: [(W - 390 * k) / 2, Math.min(0, ((H - 128 + 98) / 2 - 341 * s) * (1 - top)), k, Math.max(s, H / 844)] }; }, f = stand(cv, "article-iii", page, tick, (z) => { const W = innerWidth, H = innerHeight, s = step(0.62, 0.98, z), wide = Math.max(W / 1.6, H); return { how: "cover", below: tall ? 34 : 46, top: 0.5 * (1 - step(0.1, 0.9, z)), ...(tall ? opening(W, H, z) : { zoom: 1 + (Math.min(1, H / (0.978 * wide)) - 1) * s, x: W / H < 1.56 ? Math.max(-28, -(1.6 * H - W) / 2) * s : 0, ...(W / H < 1.56 && z < 0.5 ? { box: ((kx: number): [number, number, number, number] => [(W - 1440 * kx) / 2, 0, kx, H / 900])(Math.min(H / 900, (W - 28) / 1212) * (1 - step(0.05, 0.5, z)) + (H / 900) * step(0.05, 0.5, z)) } : {}) }) }; }, () => (now.current.i || (tall && now.current.plain) ? `${tall && now.current.plain ? "p" : "s"}${now.current.i}` : "")); wake.current = f.go; return () => { f.off(); wake.current = () => {}; cv.remove(); }; } const gl = G;
         const Bk = program(gl, BOOK_V, BOOK_F), Wx = program(gl, WAX_V, WAX_F), Hd = program(gl, QUAD_V, HIDE_F), Fr = { a: 0, q: 0, w: innerWidth, h: innerHeight };
         const buffer = (n: number) => { const vao = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, n * 32, gl.DYNAMIC_DRAW); [3, 2, 3].forEach((z, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, z, gl.FLOAT, false, 32, [0, 12, 20][i]); }); return { vao, b }; };
         const NX = 30, NY = 7, net = new Float32Array(NX * NY * 8), four = new Float32Array(32), idx = new Uint16Array((NX - 1) * (NY - 1) * 6); for (let y = 0, k = 0; y < NY - 1; y++) for (let x = 0; x < NX - 1; x++, k += 6) { const a = y * NX + x; idx.set([a, a + 1, a + NX, a + 1, a + NX + 1, a + NX], k); }

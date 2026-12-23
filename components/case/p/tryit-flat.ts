@@ -1,0 +1,38 @@
+/** The same fitting room on a machine without 3D: the room, the picture, the big name behind her, and the new clothes coming down over the old ones, laid over each other on a plain canvas. */
+import { clamp } from "@/components/world/story";
+const step = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, css = (c: number[], a = 1) => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${a.toFixed(3)})`;
+const sheet = (w = 1, h = 1) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+export type Look = { from: number; to: number; go: number; t: number; inn: number; zoom: number; nameA: number; round: number; box: [number, number, number, number]; type: [number, number, number, number]; room: number[][][]; ink: number[][] };
+export class Fitting {
+    private pic: (HTMLImageElement | undefined)[] = []; private cut: HTMLImageElement | null = null; private her: (HTMLCanvasElement | undefined)[] = []; private haze: (HTMLCanvasElement | undefined)[] = []; private name: HTMLCanvasElement | null = null; private mask = sheet(64, 128); private sheen = sheet(64, 128); private a = sheet(); private b = sheet(); private shade: HTMLCanvasElement | null = null;
+    put(k: number, m: HTMLImageElement) { if (k === 3) this.cut = m; else this.pic[k] = m; }
+    word(c: HTMLCanvasElement) { this.name = c; }
+    /** her alone, cut out of picture i, and the soft shadow she throws on the letters */
+    private person(i: number) {
+        const p = this.pic[i], k = this.cut; if (this.her[i] || !p || !k) return this.her[i]; const w = 840, h = Math.round((w * p.naturalHeight) / p.naturalWidth), c = sheet(w, h), g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(k, 0, 0, w, h); const m = g.getImageData(0, 0, w, h).data; g.drawImage(p, 0, 0, w, h); const D = g.getImageData(0, 0, w, h); for (let n = 0; n < m.length; n += 4) D.data[n + 3] = m[n + i]; g.putImageData(D, 0, 0);
+        const s = sheet(70, Math.round((70 * h) / w)), q = s.getContext("2d")!; q.imageSmoothingQuality = "high"; q.drawImage(c, 0, 0, s.width, s.height); q.globalCompositeOperation = "source-in"; q.fillStyle = "rgb(20 8 4)"; q.fillRect(0, 0, s.width, s.height); this.haze[i] = s; return (this.her[i] = c);
+    }
+    draw(c: CanvasRenderingContext2D, w: number, h: number, s: Look) {
+        const [x, y, bw, bh] = s.box, live = s.go > 0.001 && s.go < 0.999, new_ = s.go > 0.999, edge = -0.22 + 1.5 * s.go, dpr = c.canvas.width / w, floor = (i: number) => { const f = c.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, h * 1.1); for (let n = 0; n <= 5; n++) { const t = step(0, 1, n / 5); f.addColorStop(n / 5, css(s.room[i][0].map((v, k) => v + (s.room[i][1][k] - v) * t))); } return f; };
+        c.fillStyle = floor(new_ ? s.to : s.from); c.fillRect(0, 0, w, h); const line = y + edge * bh;
+        const put = (v: HTMLCanvasElement) => { const W = Math.max(1, Math.round(bw * dpr)), H = Math.max(1, Math.round(bh * dpr)); if (v.width !== W || v.height !== H) { v.width = W; v.height = H; } const g = v.getContext("2d")!; g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, W, H); return g; };
+        if (live) { const f = c.createLinearGradient(0, line - bh * 0.08, 0, line + bh * 0.08); for (let n = 0; n <= 6; n++) f.addColorStop(n / 6, `rgb(0 0 0 / ${(1 - step(0, 1, n / 6)).toFixed(3)})`); // the colour of the room follows the clothes down
+            const L = this.a; L.width = Math.round(w / 4); L.height = Math.round(h / 4); const q = L.getContext("2d")!; q.setTransform(L.width / w, 0, 0, L.height / h, 0, 0); q.fillStyle = floor(s.to); q.fillRect(0, 0, w, h); q.globalCompositeOperation = "destination-in"; q.fillStyle = f; q.fillRect(0, 0, w, h); c.imageSmoothingQuality = "high"; c.drawImage(L, 0, 0, w, h); }
+        if (y + bh < -60 || s.inn <= 0) return;
+        const under = (this.shade ??= this.drop()); c.globalAlpha = 0.42 * s.inn; { const g = bw * 0.25; c.drawImage(under, x - g, y + bh * 0.045 - g, bw + g * 2, bh + g * 2); } c.globalAlpha = 1;
+        const at = (g: CanvasRenderingContext2D, m: CanvasImageSource, dx = 0, dy = 0) => { const z = s.zoom, W = g.canvas.width, H = g.canvas.height; g.drawImage(m, (0.54 - 0.54 * z + dx) * W, (0.38 - 0.38 * z + dy) * H, W * z, H * z); };
+        const A = this.pic[new_ ? s.to : s.from], B = this.pic[s.to]; if (live) this.veil(s, edge); const g = put(this.a); g.imageSmoothingQuality = "high"; if (A) at(g, A);
+        const over = (G: CanvasRenderingContext2D, m: CanvasImageSource) => { const q = put(this.b); q.imageSmoothingQuality = "high"; at(q, m); q.globalCompositeOperation = "destination-in"; q.drawImage(this.mask, 0, 0, q.canvas.width, q.canvas.height); G.drawImage(this.b, 0, 0); };
+        if (live && B) { over(g, B); g.drawImage(this.sheen, 0, 0, g.canvas.width, g.canvas.height); }
+        const frame = () => { c.beginPath(); c.roundRect(x, y, bw, bh, s.round); }; c.save(); frame(); c.clip(); c.globalAlpha = s.inn; c.drawImage(this.a, x, y, bw, bh); c.restore();
+        if (s.nameA <= 0 || !this.name) return; const [nx, ny, nw, nh] = s.type, N = this.b, W = Math.round(nw * dpr), H = Math.round(nh * dpr), who = new_ || s.go > 0.5 ? s.to : s.from, she = this.person(who), n = N.getContext("2d")!; N.width = W; N.height = H; n.imageSmoothingQuality = "high"; n.drawImage(this.name, 0, 0, W, H); n.globalCompositeOperation = "source-in"; n.setTransform(dpr, 0, 0, dpr, -nx * dpr, -ny * dpr); if (live) { const f = n.createLinearGradient(0, line - bh * 0.08, 0, line + bh * 0.08); f.addColorStop(0, css(s.ink[s.to])); f.addColorStop(1, css(s.ink[s.from])); n.fillStyle = f; } else n.fillStyle = css(s.ink[who]); n.fillRect(nx, ny, nw, nh);
+        const zx = x + (0.54 - 0.54 * s.zoom) * bw, zy = y + (0.38 - 0.38 * s.zoom) * bh, zw = bw * s.zoom, zh = bh * s.zoom; if (she) { n.globalCompositeOperation = "source-atop"; n.globalAlpha = 0.42 * s.inn; n.drawImage(this.haze[who]!, zx - 0.012 * bw, zy + 0.016 * bh, zw, zh); }
+        c.globalAlpha = s.nameA; c.drawImage(N, nx, ny, nw, nh); if (she) { c.save(); frame(); c.clip(); c.globalAlpha = s.inn; c.drawImage(she, zx, zy, zw, zh); c.restore(); } c.globalAlpha = 1;
+    }
+    /** the wavy line where the new clothes begin: a small sheet, its light and its shadow on another */
+    private veil(s: Look, base: number) {
+        const m = this.mask.getContext("2d")!, l = this.sheen.getContext("2d")!, M = m.createImageData(64, 128), L = l.createImageData(64, 128); for (let i = 0, j = 0; j < 128; j++) for (let k = 0; k < 64; k++, i += 4) { const u = (k + 0.5) / 64, d = base + 0.035 * Math.sin(u * 7 + s.t * 2.2) + 0.02 * Math.sin(u * 17 - s.t * 3.1) - 0.05 * Math.cos((u - 0.5) * 3) - (j + 0.5) / 128, band = 0.2 * Math.exp(-d * d * 260), dark = d < 0 ? 0.3 * Math.exp(d * 26) : 0, a = band + dark; M.data[i + 3] = 255 * step(-0.012, 0.012, d); const v = a > 0 ? (255 * band) / a : 0; L.data[i] = v; L.data[i + 1] = v * 0.97; L.data[i + 2] = v * 0.92; L.data[i + 3] = 255 * a; } m.putImageData(M, 0, 0); l.putImageData(L, 0, 0);
+    }
+    /** the soft shadow under the picture */
+    private drop() { const v = sheet(150, 170), g = v.getContext("2d")!, D = g.createImageData(150, 170); for (let i = 0, y = 0; y < 170; y++) for (let x = 0; x < 150; x++, i += 4) { const X = Math.abs((x + 0.5) / 100 - 0.75) - 0.5 + 0.06, Y = (Math.abs(((y + 0.5) / 170) * 1.71 - 0.855) - 0.605 + 0.06) * 1; const d = Math.hypot(Math.max(X, 0), Math.max(Y, 0)) + Math.min(Math.max(X, Y), 0) - 0.02; D.data[i + 3] = 255 * step(0.13, -0.07, d); } g.putImageData(D, 0, 0); return v; }
+}

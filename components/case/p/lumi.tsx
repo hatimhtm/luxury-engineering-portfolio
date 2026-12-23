@@ -2,6 +2,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { clamp } from "@/components/world/story";
+import { plain, sharp } from "../film";
+import { Stage } from "./lumi-flat";
 import type { Life, Set, Tick } from "../kit";
 import { travel } from "../kit";
 import { FILMS, card, film } from "./lumi-film";
@@ -56,7 +58,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
     useEffect(() => { wake.current(); }, [s]);
     useEffect(() => {
         const el = room.current!, page = el.closest<HTMLElement>(".case")!, stage = page.querySelector<HTMLElement>(".case-stage")!, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, narrow = matchMedia("(max-width: 959.98px)").matches, cv = document.createElement("canvas");
-        cv.className = "lu-screen"; el.appendChild(cv); const gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+        cv.className = "lu-screen"; el.appendChild(cv); const G = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }), pl = plain(cv, G), flat = pl && new Stage(), gl = pl ? null : G;
         const kind = narrow ? "ph" : "pc", plan = PLAN[kind], paper = document.createElement("canvas"), g = paper.getContext("2d")!; [paper.width, paper.height] = plan.film; const FW = paper.width, FH = paper.height, small = [0, 1, 2].map(() => { const c = document.createElement("canvas"); c.width = Math.round(FW * POSTERS(narrow)[0].w); c.height = Math.round(FH * POSTERS(narrow)[0].h); return c; });
         const Fr = { a: 0, q: 0, p: 0, w: 1, h: 1, tall: narrow }; let raf = 0, seen = true, dead = false, last = 0, t = 0, ready = 0, open = calm ? 1 : 0, inn = 0, house = 1, grow = 0, since = 0, odd = 0, turn = now.current.turn, went = -1, sink = 0; const burn = [0, 0, 0], lit = [1, 0.6, 0.24];
         const seats = page.querySelector<HTMLElement>(".lu-seats")!, sc = seats.querySelector("canvas")!, sg = sc.getContext("2d")!, pics: Record<string, HTMLImageElement> = {}; const css = getComputedStyle(page), face = `${css.getPropertyValue("--font-clash").trim() || FACE}, sans-serif`;
@@ -67,7 +69,7 @@ function World({ s, tick }: { s: S; tick: Tick }) {
             gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
             for (const k of ["uRes", "uDpr", "uOpen", "uHouse", "uPow", "uT", "uIn", "uSink", "uHush", "uEnd", "uAt", "uS", "uC", "uLit", "uR", "uB"]) U[k] = gl.getUniformLocation(pr, k);
             ["uRA", "uRB", "uCA", "uCB", "uF"].forEach((k, i) => { gl.uniform1i(gl.getUniformLocation(pr, k), i); const x = make(i); if (i === 4) tex = x; }); gl.uniform4fv(U.uS, plan.s); gl.uniform4f(U.uC, plan.c[0], plan.c[1], plan.c[2], 0);
-        } else page.classList.add("is-flat");
+        }
         const need = ["room-house", "room-light", "curtain-house", "curtain-light", "seats-house", "seats-light"]; need.forEach((k, i) => { const m = new Image(); m.decoding = "async"; m.onload = () => { if (dead) return; pics[k] = m; if (gl && i < 4) { gl.activeTexture(gl.TEXTURE0 + i); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m); gl.generateMipmap(gl.TEXTURE_2D); } if (i === 4) { sc.width = m.naturalWidth; sc.height = m.naturalHeight; } ready++; go(); }; m.src = `/world/case/lu-${kind}-${k}.webp`; });
         Promise.all([document.fonts.load('700 40px "Lumi Film"', "Harbor"), document.fonts.load(`700 40px ${face}`, "Lumi")]).then(() => { ready++; go(); }, () => { ready++; go(); });
 
@@ -103,12 +105,13 @@ function World({ s, tick }: { s: S; tick: Tick }) {
                 gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uOpen, step(0, 1, open)); gl.uniform1f(U.uHouse, Math.max(0, house)); gl.uniform1f(U.uPow, step(0.2, 0.9, inn)); gl.uniform1f(U.uT, t % 500); gl.uniform1f(U.uIn, inn); gl.uniform1f(U.uSink, sink); gl.uniform1f(U.uHush, tall ? 0.62 + 0.3 * k : k * 0.9); gl.uniform1f(U.uEnd, end); gl.uniform4f(U.uAt, sx - plan.s[0] * rw, sy - Math.min(gone, h * 1.6) - plan.s[1] * rh, rw, rh); gl.uniform3f(U.uLit, lit[0], lit[1], lit[2]);
                 const P = POSTERS(narrow), R: number[] = [], B: number[] = []; P.forEach((r, i) => { R.push(r.x, r.y, r.x + r.w, r.y + r.h); const o = st.out.find((x) => x.id === i); B.push(r.x + r.w * (o?.x ?? 0.5), r.y + r.h * (o?.y ?? 0.5), o && burn[i] < 1 ? burn[i] : 0); }); gl.uniform4fv(U.uR, R); gl.uniform3fv(U.uB, B); gl.drawArrays(gl.TRIANGLES, 0, 3);
             }
+            else if (pl && flat && ready > 3) { const P = POSTERS(narrow); pl.size(w, h, sharp(w, h)); flat.draw(pl.c, w, h, pics, paper, { open: step(0, 1, open), house: Math.max(0, house), pow: step(0.2, 0.9, inn), t, inn, sink, hush: tall ? 0.62 + 0.3 * k : k * 0.9, end, at: [sx - plan.s[0] * rw, sy - Math.min(gone, h * 1.6) - plan.s[1] * rh, rw, rh], s: plan.s, c: plan.c, lit, burn: P.map((r, i) => { const o = st.out.find((x) => x.id === i); return { ...r, bx: r.x + r.w * (o?.x ?? 0.5), by: r.y + r.h * (o?.y ?? 0.5), k: o && burn[i] < 1 ? burn[i] : 0 }; }) }); }
             if (!calm) go(); else if (inn < 1 && ready >= need.length + 1) go();
         };
         const go = () => { if (!raf && seen && !dead) raf = requestAnimationFrame(draw); }; wake.current = go;
         const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) { last = 0; go(); } else { cancelAnimationFrame(raf); raf = 0; } }); io.observe(el);
         const was = tick.current; tick.current = (p, a, q, f) => { was?.(p, a, q, f); Object.assign(Fr, { a, q, p, w: f.w, h: f.h }); go(); };
-        return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); tick.current = was; wake.current = () => {}; gl?.getExtension("WEBGL_lose_context")?.loseContext(); cv.remove(); };
+        return () => { dead = true; cancelAnimationFrame(raf); io.disconnect(); tick.current = was; wake.current = () => {}; gl?.getExtension("WEBGL_lose_context")?.loseContext(); pl?.off(); cv.remove(); };
     }, [tick]);
     return <div ref={room} className="lu-room" />;
 }
